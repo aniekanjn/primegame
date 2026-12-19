@@ -2,7 +2,7 @@ import type { ComponentType, LazyExoticComponent } from 'react';
 import type { GameScores } from '../app/store/store';
 
 /** Add new game ids here. */
-export type GameId = 'guessing';
+export type GameId = 'guessing' | 'xo';
 
 export interface ScoreTile {
   value: string;

@@ -43,7 +43,7 @@ end $$;
 -- ---------- table ----------
 create table if not exists rooms (
   code text primary key,                  -- 4 chars from 23456789ABCDEFGHJKMNPQRSTUVWXYZ
-  game_id text not null,                  -- 'guessing' | ...
+  game_id text not null,                  -- 'guessing' | 'xo' | ...
   status text not null default 'waiting'
     check (status in ('waiting', 'ready', 'playing', 'finished', 'cancelled')),
   host_id uuid not null,
@@ -230,12 +230,153 @@ begin
 end $$;
 
 -- =====================================================================
+-- XO (tic-tac-toe). state: { board: [9 x null|"X"|"O"], x_role: host|guest,
+--   win_line: int[]|null, last: int|null, winner: host|guest|draw|null }
+-- The host is X in round 1; sides swap every round. X always moves first.
+-- =====================================================================
+
+create or replace function xo_lines() returns int[][]
+language sql immutable set search_path = public, pg_catalog as $$
+  select array[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
+$$;
+
+create or replace function xo_empty_board() returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select '[null,null,null,null,null,null,null,null,null]'::jsonb
+$$;
+
+create or replace function xo_init(p_options jsonb) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select jsonb_build_object('board', xo_empty_board(), 'x_role', 'host', 'win_line', null, 'last', null, 'winner', null)
+$$;
+
+-- A fresh board; who is X stays as it is.
+create or replace function xo_start(p_state jsonb) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select jsonb_build_object('board', xo_empty_board(),
+    'x_role', case when p_state ->> 'x_role' = 'guest' then 'guest' else 'host' end,
+    'win_line', null, 'last', null, 'winner', null)
+$$;
+
+-- Next round: swap who is X.
+create or replace function xo_reset(p_state jsonb) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select jsonb_build_object('board', xo_empty_board(),
+    'x_role', case when p_state ->> 'x_role' = 'host' then 'guest' else 'host' end,
+    'win_line', null, 'last', null, 'winner', null)
+$$;
+
+create or replace function xo_set_options(p_state jsonb, p_options jsonb) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select p_state
+$$;
+
+-- X if both have played the same number of times, else O.
+create or replace function xo_turn(p_board jsonb) returns text
+language sql immutable set search_path = public, pg_catalog as $$
+  select case when (select count(*) from jsonb_array_elements_text(p_board) e where e = 'X')
+                 = (select count(*) from jsonb_array_elements_text(p_board) e where e = 'O')
+              then 'X' else 'O' end
+$$;
+
+-- { mark, line } of a completed line, or null.
+create or replace function xo_winner(p_board jsonb) returns jsonb
+language plpgsql immutable set search_path = public, pg_catalog as $$
+declare
+  ln int[];
+  m text;
+begin
+  foreach ln slice 1 in array xo_lines() loop
+    m := p_board ->> ln[1];
+    if m is not null and m = p_board ->> ln[2] and m = p_board ->> ln[3] then
+      return jsonb_build_object('mark', m, 'line', to_jsonb(ln));
+    end if;
+  end loop;
+  return null;
+end $$;
+
+create or replace function xo_mark_of(p_state jsonb, p_role text) returns text
+language sql immutable set search_path = public, pg_catalog as $$
+  select case when p_state ->> 'x_role' = p_role then 'X' else 'O' end
+$$;
+
+-- returns { state?, reply }   reply: { ok } | { ok: false, error: not_playing | bad_index | not_your_turn | taken }
+create or replace function xo_move(p_status text, p_state jsonb, p_role text, p_payload jsonb) returns jsonb
+language plpgsql immutable set search_path = public, pg_catalog as $$
+declare
+  b jsonb := coalesce(p_state -> 'board', xo_empty_board());
+  i int;
+  mark text;
+  w jsonb;
+begin
+  if p_status <> 'playing' then
+    return jsonb_build_object('reply', jsonb_build_object('ok', false, 'error', 'not_playing'));
+  end if;
+  begin
+    i := (p_payload ->> 'index')::int;
+  exception when others then
+    i := null;
+  end;
+  if i is null or i < 0 or i > 8 then
+    return jsonb_build_object('reply', jsonb_build_object('ok', false, 'error', 'bad_index'));
+  end if;
+  if xo_winner(b) is not null then
+    return jsonb_build_object('reply', jsonb_build_object('ok', false, 'error', 'not_playing'));
+  end if;
+  mark := xo_mark_of(p_state, p_role);
+  if xo_turn(b) <> mark then
+    return jsonb_build_object('reply', jsonb_build_object('ok', false, 'error', 'not_your_turn'));
+  end if;
+  if jsonb_typeof(b -> i) <> 'null' then
+    return jsonb_build_object('reply', jsonb_build_object('ok', false, 'error', 'taken'));
+  end if;
+  b := jsonb_set(b, array[i::text], to_jsonb(mark));
+  w := xo_winner(b);
+  return jsonb_build_object(
+    'state', p_state || jsonb_build_object('board', b, 'last', i, 'win_line', w -> 'line'),
+    'reply', jsonb_build_object('ok', true));
+end $$;
+
+-- host | guest | draw once the round is over, else null.
+create or replace function xo_outcome(p_state jsonb) returns text
+language plpgsql immutable set search_path = public, pg_catalog as $$
+declare
+  b jsonb := coalesce(p_state -> 'board', xo_empty_board());
+  w jsonb := xo_winner(b);
+begin
+  if w is not null then
+    return case when w ->> 'mark' = 'X' then p_state ->> 'x_role'
+                else case when p_state ->> 'x_role' = 'host' then 'guest' else 'host' end end;
+  end if;
+  if not exists (select 1 from jsonb_array_elements(b) e where jsonb_typeof(e) = 'null') then return 'draw'; end if;
+  return null;
+end $$;
+
+-- Both players see the whole board (nothing is secret in XO).
+create or replace function xo_view(p_status text, p_state jsonb, p_role text, p_has_guest boolean) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select jsonb_build_object(
+    'board', coalesce(p_state -> 'board', xo_empty_board()),
+    'turn', xo_turn(coalesce(p_state -> 'board', xo_empty_board())),
+    'my_mark', xo_mark_of(p_state, p_role),
+    'win_line', p_state -> 'win_line',
+    'last', p_state -> 'last',
+    'winner', case when p_status = 'finished' then p_state ->> 'winner' end)
+$$;
+
+-- =====================================================================
 -- Dispatch: one line per game in each CASE.
 -- =====================================================================
 
 create or replace function hub_game_known(p_game text) returns boolean
 language sql immutable set search_path = public, pg_catalog as $$
-  select p_game in ('guessing')
+  select p_game in ('guessing', 'xo')
+$$;
+
+-- Games that skip the lobby: the round starts as soon as the friend joins, and again on "Next round".
+create or replace function hub_auto_start(p_game text) returns boolean
+language sql immutable set search_path = public, pg_catalog as $$
+  select p_game in ('xo')
 $$;
 
 create or replace function hub_init(p_game text, p_options jsonb) returns jsonb
@@ -243,6 +384,7 @@ language plpgsql immutable set search_path = public, pg_catalog as $$
 begin
   case p_game
     when 'guessing' then return guessing_init(p_options);
+    when 'xo' then return xo_init(p_options);
   end case;
 end $$;
 
@@ -251,6 +393,7 @@ language plpgsql volatile set search_path = public, pg_catalog as $$
 begin
   case p_game
     when 'guessing' then return guessing_start(p_state);
+    when 'xo' then return xo_start(p_state);
   end case;
 end $$;
 
@@ -259,6 +402,7 @@ language plpgsql immutable set search_path = public, pg_catalog as $$
 begin
   case p_game
     when 'guessing' then return guessing_reset(p_state);
+    when 'xo' then return xo_reset(p_state);
   end case;
 end $$;
 
@@ -267,6 +411,7 @@ language plpgsql immutable set search_path = public, pg_catalog as $$
 begin
   case p_game
     when 'guessing' then return guessing_set_options(p_state, p_options);
+    when 'xo' then return xo_set_options(p_state, p_options);
   end case;
 end $$;
 
@@ -275,6 +420,7 @@ language plpgsql volatile set search_path = public, pg_catalog as $$
 begin
   case p_game
     when 'guessing' then return guessing_move(p_status, p_state, p_role, p_payload);
+    when 'xo' then return xo_move(p_status, p_state, p_role, p_payload);
   end case;
 end $$;
 
@@ -283,6 +429,7 @@ language plpgsql stable set search_path = public, pg_catalog as $$
 begin
   case p_game
     when 'guessing' then return guessing_outcome(p_state);
+    when 'xo' then return xo_outcome(p_state);
   end case;
 end $$;
 
@@ -291,6 +438,7 @@ language plpgsql immutable set search_path = public, pg_catalog as $$
 begin
   case p_game
     when 'guessing' then return guessing_view(p_status, p_state, p_role, p_has_guest);
+    when 'xo' then return xo_view(p_status, p_state, p_role, p_has_guest);
   end case;
 end $$;
 
@@ -363,7 +511,9 @@ begin
   if r.guest_id is not null then return jsonb_build_object('result', 'full', 'game_id', r.game_id); end if;
   if r.expires_at < now() then return jsonb_build_object('result', 'expired', 'game_id', r.game_id); end if;
   if hub_clean_name(p_name) = '' then return jsonb_build_object('result', 'not_found'); end if;
-  update rooms set guest_id = p_player, guest_name = hub_clean_name(p_name), status = 'ready',
+  update rooms set guest_id = p_player, guest_name = hub_clean_name(p_name),
+    status = case when hub_auto_start(r.game_id) then 'playing' else 'ready' end,
+    state = case when hub_auto_start(r.game_id) then hub_start_state(r.game_id, r.state) else r.state end,
     expires_at = now() + interval '24 hours', updated_at = now()
     where code = r.code;
   return jsonb_build_object('result', 'ok', 'game_id', r.game_id);
@@ -455,7 +605,12 @@ begin
   if not found or r.status <> 'finished' or r.guest_id is null or p_player not in (r.host_id, r.guest_id) then
     return false;
   end if;
-  update rooms set round = round + 1, status = 'ready', state = hub_reset_state(r.game_id, r.state), updated_at = now()
+  update rooms set round = round + 1,
+    status = case when hub_auto_start(r.game_id) then 'playing' else 'ready' end,
+    state = case when hub_auto_start(r.game_id)
+                 then hub_start_state(r.game_id, hub_reset_state(r.game_id, r.state))
+                 else hub_reset_state(r.game_id, r.state) end,
+    updated_at = now()
     where code = r.code;
   return true;
 end $$;

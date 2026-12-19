@@ -1,0 +1,101 @@
+/* XO-only styles. Everything is under .xo or starts with xo- so it never clashes with other games. */
+
+/* ---------- Home ---------- */
+.xo-logo { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 1.875rem; letter-spacing: 0.03em; }
+.xo-logo-tile { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); display: flex; align-items: center; justify-content: center; transform: rotate(-8deg); }
+.xo-hero { position: relative; width: 100%; max-width: 342px; aspect-ratio: 342 / 330; margin: 8px auto 0; }
+.xo-hero .circle { position: absolute; top: 7.6%; left: 10.5%; width: 79%; aspect-ratio: 1; border-radius: 50%; background: var(--accent-tint); }
+.xo-hero .mascot { position: absolute; top: 12.8%; left: 17.8%; width: 64.3%; }
+.xo-hero .shadow { position: absolute; top: 89%; left: 32.5%; width: 35%; height: 4.6%; border-radius: 50%; background: rgba(0,0,0,0.08); }
+.xt { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); background: var(--surface); transform: rotate(var(--r, 0deg)); }
+.xt.t1 { --r: -10deg; top: 5%; left: 0; width: 64px; height: 64px; }
+.xt.t2 { --r: 12deg; top: 0; right: 2%; width: 70px; height: 70px; background: var(--accent); box-shadow: 0 6px 18px rgba(15,118,110,0.35); animation-delay: -1.2s; }
+.xt.t3 { --r: 8deg; top: 61%; left: 1%; width: 58px; height: 58px; animation-delay: -2s; }
+.xt.t4 { --r: -6deg; top: 64%; right: 0; width: 60px; height: 60px; background: #000; animation-delay: -0.6s; }
+.xo-title { margin-top: 14px; font-family: var(--font-display); font-weight: 400; font-size: 2.75rem; line-height: 1.02; text-align: center; letter-spacing: 0.01em; }
+.xo-title em { font-style: normal; color: var(--accent-dark); }
+.xo-sub { margin-top: 12px; font-size: 1.125rem; line-height: 1.45; text-align: center; text-wrap: balance; }
+.xo-home-actions { margin-top: auto; padding-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.xo-home-actions .btn-primary { min-height: 66px; font-size: 1.5rem; }
+.xo-home-actions .btn-row .btn { padding: 0 10px; font-size: 1rem; }
+
+/* ---------- Sheets ---------- */
+.xo-cpu { padding: 16px 18px; border-radius: 22px; background: var(--accent); color: var(--on-accent); }
+.xc-head { display: flex; align-items: center; gap: 12px; }
+.xc-head img { width: 44px; flex-shrink: 0; }
+.xo-cpu .c-title { display: block; font-size: 1.25rem; font-weight: 700; }
+.xo-cpu .c-sub { display: block; font-size: 0.9375rem; font-weight: 500; }
+.xc-levels { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.xc-levels button { min-height: 48px; border: 0; border-radius: 14px; background: rgba(255,255,255,0.16); color: var(--on-accent); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.xc-levels button:hover { background: rgba(255,255,255,0.26); }
+.xc-levels button:focus-visible { outline-color: #FFFFFF; }
+.xo-sides { margin-top: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.xo-side { min-height: 176px; border-radius: 26px; background: var(--surface); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 10px; font: inherit; cursor: pointer; }
+.xo-side.x { border: 3px solid #000; }
+.xo-side.o { border: 3px solid var(--accent); }
+.xo-side .xs-big { font-family: var(--font-display); font-size: 1.5rem; }
+.xo-side .xs-small { font-size: 0.9375rem; font-weight: 600; text-align: center; }
+.xo-mini { display: grid; grid-template-columns: repeat(3, 12px); gap: 3px; }
+.xo-mini span { width: 12px; height: 12px; border-radius: 4px; background: #E8E8E8; }
+.xo-mini span.on { background: var(--accent); }
+
+/* ---------- Game ---------- */
+.xo-label { font-size: 0.9375rem !important; letter-spacing: 0.05em !important; line-height: 1.2; overflow-wrap: anywhere; }
+.xo-scores { margin-top: 18px; display: grid; grid-template-columns: 1fr 0.8fr 1fr; gap: 10px; }
+.xo-score { min-width: 0; padding: 10px 8px; background: var(--surface); border-radius: 24px; box-shadow: var(--sh-card); border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: border-color .2s; }
+.xo-score.on { border-color: var(--accent); }
+.xs-name { display: flex; align-items: center; gap: 6px; max-width: 100%; font-size: 0.9375rem; font-weight: 700; }
+.xs-name svg { flex-shrink: 0; }
+.xs-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-num { font-family: var(--font-display); font-size: 1.875rem; line-height: 1; }
+.xo-banner { margin-top: 16px; min-height: 64px; padding: 8px 18px; background: var(--surface); border-radius: 24px; box-shadow: var(--sh-card); display: flex; align-items: center; gap: 12px; animation: xo-pop .3s ease-out; }
+.xo-banner.soft { background: var(--accent-soft); box-shadow: none; padding-left: 14px; }
+.xo-banner img { width: 50px; flex-shrink: 0; }
+.xb-tile { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: var(--bg); display: flex; align-items: center; justify-content: center; }
+.xb-text { font-size: 1.1875rem; font-weight: 700; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
+.xo-board { margin: 16px auto 0; width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 10px; }
+.xo-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.xo-gc { aspect-ratio: 1; }
+.xo-cell { width: 100%; height: 100%; border: 0; border-radius: 22px; background: var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,0.07); display: flex; align-items: center; justify-content: center; padding: 0; cursor: default; color: inherit; }
+.xo-cell.open { cursor: pointer; }
+.xo-cell.open:hover { background: #F3FAF8; }
+.xo-cell.open:active { transform: scale(0.97); }
+.xo-cell.hit { animation: xo-fill .3s ease-out both; }
+.xo-cell.hit.you { background: var(--accent); }
+.xo-cell.hit.them { background: #000; }
+.xo-mark { display: flex; width: 56%; max-width: 56px; animation: xo-pop .3s ease-out; }
+.xo-mark svg { width: 100%; height: auto; }
+.xo-result { margin-top: 16px; padding: 12px 16px; background: var(--surface); border-radius: 24px; box-shadow: var(--sh-card); display: flex; align-items: center; gap: 12px; animation: xo-pop .3s ease-out; }
+.xo-result img { width: 84px; height: 76px; object-fit: contain; flex-shrink: 0; }
+.xr-title { display: block; font-family: var(--font-display); font-size: 1.875rem; line-height: 1.05; overflow-wrap: anywhere; }
+.xr-sub { display: block; margin-top: 4px; font-size: 1rem; font-weight: 500; }
+.xo-actions { margin-top: auto; padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.xo-actions .btn-primary { min-height: 62px; }
+.xo-actions .btn-white, .xo-two .btn { min-height: 56px; font-size: 1.0625rem; gap: 8px; }
+.xo-two { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.xo-two .btn[disabled] { opacity: 0.45; }
+.xo-two .btn[aria-disabled='true'] { opacity: 0.6; }
+
+/* ---------- Online ---------- */
+.xo-room-p { margin-top: 12px; font-size: 1.0625rem; line-height: 1.45; }
+.xo-vs { margin-top: 16px; padding: 12px 16px; background: var(--surface); border-radius: 22px; box-shadow: var(--sh-card); display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.xv-side { display: flex; align-items: center; gap: 6px; font-size: 0.9375rem; font-weight: 700; }
+.xv-vs { font-family: var(--font-display); color: var(--accent-dark); font-size: 1.125rem; }
+.xv-first { margin-left: auto; font-size: 0.875rem; font-weight: 600; }
+.xo-wait { background: var(--accent-soft); }
+.xo-inline-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--accent-dark); text-decoration: underline; cursor: pointer; min-height: 24px; }
+
+@keyframes xo-pop { from { transform: scale(.6) } to { transform: scale(1) } }
+@keyframes xo-fill { from { transform: scale(.6); opacity: 0.4 } to { transform: scale(1); opacity: 1 } }
+
+@media (max-width: 360px) {
+  .xo-title { font-size: 2.375rem; }
+  .xo-scores { gap: 6px; }
+  .xs-name { font-size: 0.8125rem; gap: 4px; }
+  .xb-text { font-size: 1.0625rem; }
+}
+@media (max-height: 700px) {
+  .xo-hero { max-width: 250px; }
+  .xo-title { font-size: 2.25rem; }
+  .xo-board { max-width: 280px; }
+}

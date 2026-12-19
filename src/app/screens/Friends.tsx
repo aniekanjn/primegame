@@ -110,7 +110,13 @@ export function Friends() {
               <div key={g.id} className="card invite-tile">
                 <g.Icon size={60} />
                 <span className="it-name">{g.name}</span>
-                <button type="button" className="btn-sm" onClick={() => void make(g.id)} disabled={making !== null}>
+                <button
+                  type="button"
+                  className="btn-sm"
+                  aria-label={`Make a code for ${g.name}`}
+                  onClick={() => void make(g.id)}
+                  disabled={making !== null}
+                >
                   {making === g.id ? 'Making…' : 'Make a code'}
                 </button>
               </div>

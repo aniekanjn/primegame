@@ -3,8 +3,8 @@ import { rooms, type RoomState } from './api';
 
 export type Conn = 'ok' | 'reconnecting' | 'lost';
 
-/** Polls the room once a second. Tracks connection health for the banner. */
-export function useRoom<G>(code: string | null, player: string) {
+/** Polls the room (once a second by default). Tracks connection health for the banner. */
+export function useRoom<G>(code: string | null, player: string, intervalMs = 1000) {
   const [state, setState] = useState<RoomState<G> | null>(null);
   const [conn, setConn] = useState<Conn>('ok');
   const failingSince = useRef<number | null>(null);
@@ -33,7 +33,7 @@ export function useRoom<G>(code: string | null, player: string) {
     failingSince.current = null;
     if (!code) return;
     void refresh();
-    const id = window.setInterval(() => void refresh(), 1000);
+    const id = window.setInterval(() => void refresh(), intervalMs);
     const onOnline = () => void refresh();
     window.addEventListener('online', onOnline);
     return () => {
@@ -41,7 +41,7 @@ export function useRoom<G>(code: string | null, player: string) {
       window.clearInterval(id);
       window.removeEventListener('online', onOnline);
     };
-  }, [code, refresh]);
+  }, [code, refresh, intervalMs]);
 
   return { state, conn, refresh };
 }

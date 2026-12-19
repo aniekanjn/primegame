@@ -29,7 +29,7 @@ export function Welcome() {
         <br />
         <span>in one box</span>
       </h1>
-      <p className="w-text">Play Guessing and more games. Just type your name to start.</p>
+      <p className="w-text">Play Guessing, XO and more games. Just type your name to start.</p>
       <div className="w-actions">
         <button type="button" className="btn btn-primary a-pulse" onClick={() => navigate(next, { state: { fromWelcome: true } })}>
           GET STARTED

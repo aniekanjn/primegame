@@ -26,7 +26,20 @@ describe('registry (brief §11.1)', () => {
     expect(g.scoreTiles(emptyScores())[2].value).toBe('–');
     expect(g.scoreTiles({ ...emptyScores(), best: 3 })[2].value).toBe('3 tries');
   });
+  it('XO is in, with Won / Draws / Lost', () => {
+    const g = findGame('xo')!;
+    expect(g.name).toBe('XO');
+    expect(g.tagline).toBe('Get three in a row');
+    expect(g.card).toBe('white');
+    expect(g.online).toBe(true);
+    expect(g.scoreTiles({ ...emptyScores(), won: 4, draws: 2, lost: 1, played: 7 })).toEqual([
+      { value: '4', label: 'Won' },
+      { value: '2', label: 'Draws' },
+      { value: '1', label: 'Lost' },
+    ]);
+  });
   it('unknown games are not found', () => {
-    expect(findGame('xo')).toBeUndefined();
+    expect(findGame('chess')).toBeUndefined();
+    expect(findGame(undefined)).toBeUndefined();
   });
 });

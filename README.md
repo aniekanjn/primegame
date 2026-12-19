@@ -6,6 +6,7 @@ then pick a game. Every game shares the same name, settings, scores page and roo
 
 Games today:
 - **Guessing**: guess the secret number (formerly the stand-alone "Prime" app).
+- **XO**: three in a row against the computer (Easy, Medium, Hard), a friend on the same phone, or a friend online.
 
 Single player works with no internet. Players of the old Prime app keep their name and scores.
 
