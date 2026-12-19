@@ -11,16 +11,10 @@ Every push to `main` builds the game and publishes it with GitHub Pages (`.githu
 - **iPhone (Safari):** open the link → Share button → **Add to Home Screen** → Add.
 - **Android (Chrome):** open the link → tap **Install** (or ⋮ menu → **Add to Home screen / Install app**).
 
-## Turn on "Play with a friend" (one time, about 5 minutes)
-1. Make a free account at supabase.com → **New project** (any name, any password, nearest region).
-2. In the project: **SQL Editor → New query**, paste all of `supabase/schema.sql`, press **Run**.
-3. **Project Settings → API**: copy the **Project URL** and the **anon public** key.
-4. On GitHub, in this repository: **Settings → Secrets and variables → Actions → Variables tab → New repository variable**. Add two:
-   - `VITE_SUPABASE_URL` = the Project URL
-   - `VITE_SUPABASE_ANON_KEY` = the anon public key
-5. **Actions** tab → **Publish Prime to GitHub Pages** → **Run workflow**. In about a minute friend mode is on.
-   (The anon key is meant to be public. The database only allows the game's own functions,
-   and the secret number is never sent to a phone before a round ends.)
+## Play with a friend
+Friend mode runs on a free Supabase project. Its connection details are in `.env.production`
+(public by design), and the database setup is `supabase/schema.sql`: row-level security is on and
+the app can only call the game's own functions, so nobody can read the secret number early.
 
 ## Develop
 ```

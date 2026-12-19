@@ -43,30 +43,30 @@ revoke all on guesses from anon, authenticated;
 -- ---------- helpers (not callable by the app) ----------
 
 create or replace function prime_level_max(p_level text) returns int
-language sql immutable as $$
+language sql immutable set search_path = public, pg_catalog as $$
   select case p_level when 'easy' then 10 when 'medium' then 50 else 100 end
 $$;
 
 create or replace function prime_level_tries(p_level text) returns int
-language sql immutable as $$
+language sql immutable set search_path = public, pg_catalog as $$
   select case p_level when 'easy' then 3 when 'medium' then 5 else 7 end
 $$;
 
 -- Secure random int in [1, n] (gen_random_uuid uses a cryptographic RNG).
 create or replace function prime_secure_int(n int) returns int
-language sql volatile as $$
+language sql volatile set search_path = public, pg_catalog as $$
   select (('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8))::bit(32)::bigint % n)::int + 1
 $$;
 
 create or replace function prime_clean_name(p text) returns text
-language sql immutable as $$
+language sql immutable set search_path = public, pg_catalog as $$
   select left(regexp_replace(btrim(coalesce(p, '')), '\s+', ' ', 'g'), 20)
 $$;
 
 -- Player summary for the current round: tries used, found?, ms to find, done?, time finished
 create or replace function prime_player(p_code text, p_round int, p_player uuid, p_level text, p_started timestamptz)
 returns table(tries int, found boolean, time_ms bigint, done boolean, done_at timestamptz)
-language sql stable as $$
+language sql stable set search_path = public, pg_catalog as $$
   with g as (
     select * from guesses where room_code = p_code and round = p_round and player_id = p_player
   )
