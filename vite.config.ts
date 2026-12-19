@@ -32,8 +32,9 @@ export default defineConfig({
       manifest: {
         // Same id as the old Prime app, so phones that installed it get this update.
         id: './',
-        name: 'Prime Game',
-        short_name: 'Prime Game',
+        // The name under the icon on the phone. Inside the app it is just "Prime".
+        name: 'Prime Games',
+        short_name: 'Prime Games',
         description: 'All your games in one box. Play Guessing alone or with a friend, and more games are on the way.',
         start_url: './',
         scope: './',
@@ -44,7 +45,7 @@ export default defineConfig({
         categories: ['games', 'kids', 'education'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },

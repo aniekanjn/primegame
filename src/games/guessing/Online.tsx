@@ -85,7 +85,7 @@ interface FlowProps {
   fx: Fx;
   /** Back to the Guessing home screen. */
   onHome: () => void;
-  /** Back to Prime Game (Connection lost, friend left). */
+  /** Back to Prime (Connection lost, friend left). */
   onExit: () => void;
   /** Called once per finished round. won: true / false / null for a draw. */
   onResult: (won: boolean | null, tries: number) => void;

@@ -1,6 +1,7 @@
-# Prime Game: all your games in one box
+# Prime Games: all your games in one box
 
-An installable phone app (PWA) that holds all our games. Players type their first name once,
+An installable phone app (PWA) that holds all our games. It installs as **Prime Games** (the
+waving mascot icon); inside, the app calls itself **Prime**. Players type their first name once,
 then pick a game. Every game shares the same name, settings, scores page and room codes.
 
 Games today:

@@ -7,7 +7,7 @@ import { BackIcon, ResetIcon } from '../../app/shell/Icons';
 import { HUB_NAME, Segmented } from '../../app/shell/ui';
 import { BASE, useGuessingSettings } from './settings';
 
-/** Guessing's own settings. Shared ones (name, sound, text size…) live in Prime Game Settings. */
+/** Guessing's own settings. Shared ones (name, sound, text size…) live in Prime Settings. */
 export function GuessingSettings() {
   const navigate = useNavigate();
   const location = useLocation();

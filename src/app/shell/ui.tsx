@@ -1,6 +1,7 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 
-export const HUB_NAME = 'Prime Game';
+/** The name shown inside the app. (On the phone's home screen it is "Prime Games".) */
+export const HUB_NAME = 'Prime';
 export const APP_VERSION = '1.0';
 
 /** Path to a file in public/, working under any base path. */
@@ -9,7 +10,7 @@ export const asset = (p: string) => `${import.meta.env.BASE_URL}${p}`;
 export type MascotMood = 'happy' | 'win' | 'sad';
 export const mascot = (m: MascotMood = 'happy') => asset(`mascot/mascot-${m}.webp`);
 
-/** Teal tilted square with a 2×2 grid, then "Prime Game". */
+/** Teal tilted square with a 2×2 grid, then "Prime". */
 export function Logo({ size = 'md', text = true }: { size?: 'md' | 'lg'; text?: boolean }) {
   return (
     <span className={`logo logo-${size}`}>
