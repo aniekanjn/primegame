@@ -1,40 +1,40 @@
-// Renders the app icons (the waving mascot) into public/icons with Playwright.
-// Run: NODE_PATH=$(npm root -g) node scripts/make-icons.mjs  (needs playwright and sharp)
+// Renders the app icons (the waving mascot on teal) into public/icons with Playwright + sharp.
+// Run: NODE_PATH=<folders with playwright and sharp> node scripts/make-icons.mjs [path/to/mascot.png]
+// Without a path it uses public/mascot/mascot-happy.webp.
 import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright');
 import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const sharp = require('sharp');
 
 const root = resolve(import.meta.dirname, '..');
-const font = readFileSync(resolve(root, 'node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2')).toString('base64');
-const mascot = readFileSync(resolve(root, 'public/mascot/mascot-happy.webp')).toString('base64');
+const src = process.argv[2] ?? resolve(root, 'public/mascot/mascot-happy.webp');
+const mime = src.endsWith('.png') ? 'image/png' : 'image/webp';
+const mascot = readFileSync(src).toString('base64');
 mkdirSync(resolve(root, 'public/icons'), { recursive: true });
 
 // pad = fraction of the canvas kept clear around the art (maskable icons need ~10%+)
 const html = (pad, round) => `<!doctype html><html><head><style>
-@font-face{font-family:L;src:url(data:font/woff2;base64,${font})}
 html,body{margin:0;width:1024px;height:1024px;background:transparent}
 .bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,#14897F 0%,#0F766E 55%,#0B5C55 100%);border-radius:${round ? '220px' : '0'};overflow:hidden}
 .art{position:absolute;inset:${pad * 1024}px}
-.circle{position:absolute;left:13%;top:16%;width:74%;height:74%;border-radius:50%;background:rgba(255,255,255,.14)}
-.m{position:absolute;left:16%;top:22%;width:68%}
-.q{position:absolute;right:2%;top:2%;width:30%;height:30%;border-radius:24%;background:#fff;color:#0F766E;font-family:L;display:flex;align-items:center;justify-content:center;transform:rotate(12deg);box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.circle{position:absolute;left:10%;top:10%;width:80%;height:80%;border-radius:50%;background:rgba(255,255,255,.14)}
+.m{position:absolute;left:12%;top:11%;width:76%}
 </style></head><body><div class="bg"><div class="art"><div class="circle"></div>
-<img class="m" src="data:image/webp;base64,${mascot}"><div class="q"><span style="font-size:${(1 - 2 * pad) * 230}px;line-height:1">?</span></div></div></div></body></html>`;
+<img class="m" src="data:${mime};base64,${mascot}"></div></div></body></html>`;
 
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1024, height: 1024 } });
-async function shot(name, size, pad, round, omitBg = false) {
+async function shot(name, size, pad, round) {
   await p.setContent(html(pad, round));
-  await p.evaluate(() => document.fonts.ready);
-  await p.waitForTimeout(100);
-  const buf = await p.screenshot({ omitBackground: omitBg });
-  const sharp = (await import('sharp')).default;
-  await sharp(buf).resize(size, size).png().toFile(resolve(root, 'public/icons', name));
+  await p.waitForTimeout(150);
+  const buf = await p.screenshot({ omitBackground: round });
+  await sharp(buf).resize(size, size).png({ palette: true, quality: 92, effort: 10 }).toFile(resolve(root, 'public/icons', name));
 }
 await shot('icon-192.png', 192, 0.04, false);
-await shot('maskable-512.png', 512, 0.14, false);
+await shot('maskable-512.png', 512, 0.12, false);
 await shot('apple-touch-icon.png', 180, 0.06, false);
-await shot('favicon-64.png', 64, 0.02, true, true);
+await shot('favicon-64.png', 64, 0.02, true);
 await b.close();
 console.log('icons done');
