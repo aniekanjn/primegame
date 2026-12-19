@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { pressDelete, pressDigit, validateValue, type GuessError, type Level } from '../game/logic';
-import { DeleteIcon } from './Icons';
-import type { Sfx } from '../feedback';
+import { pressDelete, pressDigit, validateValue, type GuessError, type Level } from './logic';
+import { DeleteIcon } from '../../app/shell/Icons';
+import type { Fx } from '../../app/shell/feedback';
+import { mascot } from '../../app/shell/ui';
 
 export type InputMsg =
   | null
@@ -17,7 +18,7 @@ interface Props {
   message: ReactNode;
   disabled?: boolean;
   keyboard: boolean;
-  fx: (kind: Sfx | 'buzz-tap' | 'buzz-error') => void;
+  fx: Fx;
   /** Changes when a new round starts, to clear the input. */
   roundKey: string | number;
 }
@@ -188,7 +189,7 @@ export function GuessPanel({ level, previous, onGuess, message, disabled, keyboa
 export function MascotBubble({ text }: { text: ReactNode }) {
   return (
     <div className="msg-area">
-      <img className="game-mascot a-float8" src={`${import.meta.env.BASE_URL}mascot/mascot-happy.webp`} alt="" />
+      <img className="game-mascot a-float8" src={mascot()} alt="" />
       <div className="bubble">{text}</div>
     </div>
   );

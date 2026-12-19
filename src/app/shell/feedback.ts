@@ -1,3 +1,6 @@
+import { useCallback } from 'react';
+import { useSettings } from '../store/store';
+
 // Short, quiet sounds made with Web Audio (no files to download) and light haptics.
 
 let ctx: AudioContext | null = null;
@@ -64,4 +67,26 @@ export function buzz(pattern: number | number[]) {
   } catch {
     /* ignore */
   }
+}
+
+// ---------------------------------------------------------------- hook for games
+
+export type FxKind = Sfx | 'buzz-tap' | 'buzz-error';
+export type Fx = (kind: FxKind) => void;
+
+/** Sounds and buzzes that follow the shared Settings (Sound effects, Vibration). */
+export function useFx(): Fx {
+  const { sound, vibration } = useSettings();
+  return useCallback(
+    (k: FxKind) => {
+      if (k === 'buzz-tap') {
+        if (vibration) buzz(10);
+      } else if (k === 'buzz-error') {
+        if (vibration) buzz([20, 60, 20]);
+      } else if (sound) {
+        playSfx(k);
+      }
+    },
+    [sound, vibration],
+  );
 }

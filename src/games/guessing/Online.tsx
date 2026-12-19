@@ -1,14 +1,38 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LEVELS, LEVEL_IDS, normalizeCode, type LevelId } from '../game/logic';
-import { api, NetError, type RoomState } from '../online/api';
-import { useRoom, useOnline } from '../online/useRoom';
-import { Dialog, Sheet } from '../components/Overlay';
-import { BackIcon, ChevronIcon, TrophyIcon } from '../components/Icons';
-import { FeedbackCard, GuessPanel } from '../components/GuessPanel';
+import { LEVELS, LEVEL_IDS, type GuessError, type GuessResult, type LevelId } from './logic';
+import { rooms, type RoomState } from '../../app/online/api';
+import { useRoom } from '../../app/online/useRoom';
+import { Dialog, Sheet } from '../../app/shell/Overlay';
+import { BackIcon, ChevronIcon, TrophyIcon } from '../../app/shell/Icons';
+import { HUB_NAME, initialOf, mascot } from '../../app/shell/ui';
+import type { Fx } from '../../app/shell/feedback';
+import { FeedbackCard, GuessPanel } from './GuessPanel';
 import { Confetti } from './Single';
-import type { Sfx } from '../feedback';
 
-type Fx = (k: Sfx | 'buzz-tap' | 'buzz-error') => void;
+// ---------------------------------------------------------------- what the server sends for Guessing
+
+interface PlayerSummary {
+  tries: number;
+  found: boolean;
+  done: boolean;
+  time_ms: number | null;
+  done_at: string | null;
+}
+
+export interface GuessView {
+  level: LevelId;
+  me: PlayerSummary & { guesses: { value: number; result: GuessResult }[] };
+  opponent: PlayerSummary | null;
+  secret: number | null;
+  winner: 'host' | 'guest' | 'draw' | null;
+}
+
+type GuessReply =
+  | { ok: true; result: GuessResult; tries_left: number }
+  | { ok: false; error: GuessError | 'no_tries' | 'not_playing' };
+
+/** Room fields plus the Guessing view, flattened for the screens below. */
+type Flat = RoomState<GuessView> & Partial<GuessView>;
 
 const Dots = () => (
   <span aria-hidden="true">
@@ -23,12 +47,10 @@ const levelLine = (id: LevelId, each = false) => {
   return `${l.name} · ${l.min} to ${l.max} · ${l.tries} tries${each ? ' each' : ''}`;
 };
 
-const initialOf = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
-
 function MeAvatar({ big }: { big?: boolean }) {
   return (
     <span className={`me-avatar ${big ? 'big' : ''}`} aria-hidden="true">
-      <img src={`${import.meta.env.BASE_URL}mascot/mascot-happy.webp`} alt="" />
+      <img src={mascot()} alt="" />
     </span>
   );
 }
@@ -36,7 +58,7 @@ function FriendAvatar({ name, big }: { name: string; big?: boolean }) {
   return <span className={`initial ${big ? 'big' : ''}`} aria-hidden="true">{initialOf(name)}</span>;
 }
 
-function ConnBanner({ conn, onHome }: { conn: 'ok' | 'reconnecting' | 'lost'; onHome: () => void }) {
+function ConnBanner({ conn, onExit }: { conn: 'ok' | 'reconnecting' | 'lost'; onExit: () => void }) {
   if (conn === 'ok') return null;
   if (conn === 'reconnecting')
     return <div className="conn-banner" role="status">Reconnecting…</div>;
@@ -46,127 +68,9 @@ function ConnBanner({ conn, onHome }: { conn: 'ok' | 'reconnecting' | 'lost'; on
         <h2 id="lost-t">Connection lost.</h2>
         <p>Your game was saved as unfinished.</p>
         <div className="stack">
-          <button type="button" className="btn btn-primary plain" onClick={onHome} autoFocus>Back to home</button>
+          <button type="button" className="btn btn-primary plain" onClick={onExit} autoFocus>Back to {HUB_NAME}</button>
         </div>
       </div>
-    </div>
-  );
-}
-
-function ErrorLine({ text }: { text: string }) {
-  return (
-    <div role="alert" className="inline-msg">
-      <span className="im-icon" aria-hidden="true">!</span>
-      <div className="im-1">{text}</div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- Join
-
-interface JoinProps {
-  player: string;
-  name: string;
-  note: string | null;
-  onBack: () => void;
-  onJoined: (code: string) => void;
-}
-
-export function Join({ player, name, note, onBack, onJoined }: JoinProps) {
-  const [code, setCode] = useState('');
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const online = useOnline();
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus({ preventScroll: true });
-  }, []);
-
-  const join = async () => {
-    if (code.length < 4 || busy) return;
-    if (!online) {
-      setErr('You’re offline. Connect to the internet and try again.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const r = await api.joinRoom(code, player, name);
-      if (r === 'ok') onJoined(code);
-      else if (r === 'not_found') setErr(`We couldn’t find room ${code}. Check the code with your friend.`);
-      else if (r === 'full') setErr('That room already has 2 players.');
-      else setErr('That code has expired. Ask your friend for a new one.');
-    } catch (e) {
-      setErr(e instanceof NetError ? 'You’re offline. Connect to the internet and try again.' : 'Something went wrong. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const ready = code.length === 4;
-  return (
-    <div className="screen scroll">
-      <div className="titlebar">
-        <button type="button" className="round-btn" aria-label="Back" onClick={onBack}><BackIcon /></button>
-        <h1>Join a friend</h1>
-      </div>
-      {note && <div className="inline-note" role="status">{note}</div>}
-      <div className="join-hero" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}mascot/mascot-happy.webp`} alt="" /></div>
-      <h2 className="row-title" style={{ marginTop: 18, fontSize: '1.375rem', textAlign: 'center' }}>
-        <label htmlFor="room-code">Type your friend’s room code</label>
-      </h2>
-      <p className="center" style={{ marginTop: 4, fontSize: '1rem' }}>It has 4 letters and numbers, like K7P2.</p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void join();
-        }}
-      >
-        <div className="code-boxes" onClick={() => inputRef.current?.focus()}>
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              aria-hidden="true"
-              className={`code-box ${err ? 'err' : focused && i === Math.min(code.length, 3) ? 'active' : ''}`}
-            >
-              {code[i] ?? ''}
-              {focused && !err && i === code.length && <span className="caret" style={{ height: 36 }} />}
-            </div>
-          ))}
-          <input
-            ref={inputRef}
-            id="room-code"
-            className="code-input"
-            type="text"
-            value={code}
-            maxLength={4}
-            autoCapitalize="characters"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            inputMode="text"
-            aria-invalid={err ? 'true' : undefined}
-            aria-describedby={err ? 'join-err' : 'join-help'}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            onChange={(e) => {
-              setCode(normalizeCode(e.target.value));
-              setErr(null);
-            }}
-          />
-        </div>
-        {err ? (
-          <div id="join-err"><ErrorLine text={err} /></div>
-        ) : (
-          <p id="join-help" className="helper" style={{ marginTop: 10 }}>Letters and numbers only. Not case sensitive.</p>
-        )}
-        <div style={{ marginTop: 22 }}>
-          <button type="submit" className={`btn ${ready ? 'btn-primary' : 'btn-pale'}`} aria-disabled={!ready || busy}>
-            {busy ? 'JOINING…' : 'JOIN'}
-          </button>
-        </div>
-      </form>
     </div>
   );
 }
@@ -179,62 +83,102 @@ interface FlowProps {
   myName: string;
   keyboard: boolean;
   fx: Fx;
+  /** Back to the Guessing home screen. */
   onHome: () => void;
-  onKicked: (note: string) => void;
-  onResult: (won: boolean | null) => void;
+  /** Back to Prime Game (Connection lost, friend left). */
+  onExit: () => void;
+  /** Called once per finished round. won: true / false / null for a draw. */
+  onResult: (won: boolean | null, tries: number) => void;
 }
 
-export function RoomFlow({ code, player, myName, keyboard, fx, onHome, onKicked, onResult }: FlowProps) {
-  const { state, conn, refresh } = useRoom(code, player);
+/** Remembers which rounds were already counted, so a reload doesn't count them twice. */
+function alreadyCounted(key: string): boolean {
+  try {
+    if (sessionStorage.getItem(key)) return true;
+    sessionStorage.setItem(key, '1');
+  } catch {
+    /* fall back to the in-memory check */
+  }
+  return false;
+}
+
+export function RoomFlow({ code, player, myName, keyboard, fx, onHome, onExit, onResult }: FlowProps) {
+  const { state: raw, conn, refresh } = useRoom<GuessView>(code, player);
+  const state: Flat | null = raw ? { ...raw, ...(raw.game ?? {}) } : null;
   const [note, setNote] = useState<string | null>(null);
+  const [gone, setGone] = useState<string | null>(null);
   const prevGuest = useRef<string | null>(null);
   const prevHost = useRef<string | null>(null);
   const reported = useRef<string>('');
   const myRole = useRef<'host' | 'guest' | null>(null);
 
   // Watch for the other player leaving.
+  const status = raw?.status;
+  const exists = raw?.exists;
+  const member = raw?.member;
+  const role = raw?.role;
+  const guestName = raw?.guest_name ?? null;
+  const hostName = raw?.host_name ?? null;
   useEffect(() => {
-    if (!state) return;
-    if (!state.exists || state.status === 'cancelled' || state.member === false) {
+    if (!raw) return;
+    if (!exists || status === 'cancelled' || member === false) {
       if (myRole.current === 'host') onHome();
-      else onKicked(prevHost.current ? `${prevHost.current} left the room.` : 'That code has expired. Ask your friend for a new one.');
+      else setGone(prevHost.current ? `${prevHost.current} left the game.` : 'That code has expired. Ask your friend for a new one.');
       return;
     }
-    myRole.current = state.role ?? null;
-    if (state.role === 'host') {
-      if (prevGuest.current && !state.guest_name) setNote(`${prevGuest.current} left the room.`);
-      if (state.guest_name) setNote(null);
-      prevGuest.current = state.guest_name ?? null;
+    myRole.current = role ?? null;
+    if (role === 'host') {
+      if (prevGuest.current && !guestName) setNote(`${prevGuest.current} left the game.`);
+      if (guestName) setNote(null);
+      prevGuest.current = guestName;
     } else {
-      prevHost.current = state.host_name ?? null;
+      prevHost.current = hostName;
     }
-  }, [state, onHome, onKicked]);
+  }, [raw, exists, status, member, role, guestName, hostName, onHome]);
 
-  // Sounds for the result, once per round.
+  // Count the result once per round on this phone.
+  const round = raw?.round;
+  const winner = raw?.game?.winner;
+  const myTries = raw?.game?.me?.tries ?? 0;
   useEffect(() => {
-    if (state?.status === 'finished' && state.round != null) {
-      const k = `${state.round}`;
+    if (status === 'finished' && round != null && winner) {
+      const k = `pg:counted:guessing:${code}:${round}`;
       if (reported.current !== k) {
         reported.current = k;
-        const won = state.winner === 'draw' ? null : state.winner === state.role;
-        onResult(won);
+        if (alreadyCounted(k)) return;
+        onResult(winner === 'draw' ? null : winner === role, myTries);
       }
     }
-  }, [state, onResult]);
+  }, [status, round, winner, role, myTries, code, onResult]);
 
   const leave = async () => {
     try {
-      await api.leave(code, player);
+      await rooms.leave(code, player);
     } catch {
       /* ignore */
     }
     onHome();
   };
 
+  if (gone) {
+    return (
+      <div className="screen">
+        <div className="conn-lost">
+          <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="gone-t">
+            <h2 id="gone-t">{gone}</h2>
+            <div className="stack">
+              <button type="button" className="btn btn-primary plain" onClick={onExit} autoFocus>Back to {HUB_NAME}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!state || !state.exists || !state.member) {
     return (
       <div className="screen">
-        <ConnBanner conn={conn} onHome={onHome} />
+        <ConnBanner conn={conn} onExit={onExit} />
         <div className="grow" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} role="status">
           <span className="row-title">Connecting<Dots /></span>
         </div>
@@ -242,7 +186,7 @@ export function RoomFlow({ code, player, myName, keyboard, fx, onHome, onKicked,
     );
   }
 
-  const banner = <ConnBanner conn={conn} onHome={onHome} />;
+  const banner = <ConnBanner conn={conn} onExit={onExit} />;
   const s = state;
   switch (s.status) {
     case 'waiting':
@@ -259,7 +203,7 @@ export function RoomFlow({ code, player, myName, keyboard, fx, onHome, onKicked,
 }
 
 interface SubProps {
-  s: RoomState;
+  s: Flat;
   player: string;
   banner: React.ReactNode;
   onLeave: () => void;
@@ -273,7 +217,8 @@ function HostRoom({ s, player, banner, note, onLeave, refresh }: SubProps & { no
   const [copied, setCopied] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [picking, setPicking] = useState(false);
-  const shareText = `Play Prime with me! Tap Play with a friend → Join a friend and type ${code}`;
+  const joinUrl = `${window.location.origin}${import.meta.env.BASE_URL}join/${code}`;
+  const shareText = `Play Guessing with me on ${HUB_NAME}! Open the link, or tap Play with a friend and type ${code}.`;
 
   const copy = async () => {
     try {
@@ -290,10 +235,9 @@ function HostRoom({ s, player, banner, note, onLeave, refresh }: SubProps & { no
     window.setTimeout(() => setCopied(false), 2000);
   };
   const share = async () => {
-    const url = window.location.origin + import.meta.env.BASE_URL;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Prime', text: shareText, url });
+        await navigator.share({ title: HUB_NAME, text: shareText, url: joinUrl });
         return;
       } catch (e) {
         if ((e as Error).name === 'AbortError') return;
@@ -311,7 +255,7 @@ function HostRoom({ s, player, banner, note, onLeave, refresh }: SubProps & { no
       </div>
       {note && <div className="inline-note" role="status">{note}</div>}
       <p style={{ marginTop: 12, fontSize: '1.0625rem', lineHeight: 1.45 }}>
-        Send this code to your friend. They tap <b>Join a friend</b> and type it in.
+        Send this code to your friend. They open {HUB_NAME}, tap <b>Play with a friend</b> and type it in.
       </p>
       <div className="code-tiles" role="img" aria-label={`Room code: ${code.split('').join(' ')}`}>
         {code.split('').map((ch, i) => (
@@ -332,7 +276,7 @@ function HostRoom({ s, player, banner, note, onLeave, refresh }: SubProps & { no
         <button type="button" className="link-btn" onClick={() => setPicking(true)}>Change</button>
       </div>
       <div className="wait-card" role="status">
-        <img className="a-float8" src={`${import.meta.env.BASE_URL}mascot/mascot-happy.webp`} alt="" />
+        <img className="a-float8" src={mascot()} alt="" />
         <div>
           <b>Waiting for your friend<Dots /></b>
           <span>The game starts when they join. The code works for 10 minutes.</span>
@@ -352,7 +296,7 @@ function HostRoom({ s, player, banner, note, onLeave, refresh }: SubProps & { no
                 className={`choice ${id === s.level ? 'on' : ''}`}
                 onClick={async () => {
                   setPicking(false);
-                  try { await api.setLevel(code, player, id); } catch { /* banner will show */ }
+                  try { await rooms.setOptions(code, player, { level: id }); } catch { /* banner will show */ }
                   void refresh();
                 }}
               >
@@ -390,7 +334,7 @@ function Lobby({ s, player, banner, onLeave, refresh }: SubProps) {
   const [busy, setBusy] = useState(false);
   const start = async () => {
     setBusy(true);
-    try { await api.start(s.code!, player); } catch { /* banner */ }
+    try { await rooms.start(s.code!, player); } catch { /* banner */ }
     await refresh();
     setBusy(false);
   };
@@ -458,7 +402,7 @@ function Duel({ s, player, banner, keyboard, fx, onLeave, refresh }: SubProps & 
 
   const onGuess = async (value: number) => {
     try {
-      const r = await api.guess(s.code!, player, value);
+      const r = await rooms.move<GuessReply>(s.code!, player, { value });
       if (!r.ok) {
         if (r.error === 'empty' || r.error === 'out_of_range' || r.error === 'repeat') return r.error;
       } else if (r.result === 'correct') {
@@ -480,7 +424,7 @@ function Duel({ s, player, banner, keyboard, fx, onLeave, refresh }: SubProps & 
   const message = me.done ? (
     <div className="msg-area compact">
       <div className="waiting-card" role="status">
-        <img className="a-float8" src={`${import.meta.env.BASE_URL}mascot/mascot-happy.webp`} alt="" style={{ width: 56 }} />
+        <img className="a-float8" src={mascot()} alt="" style={{ width: 56 }} />
         <span>Waiting for {friend} to finish<Dots /></span>
       </div>
     </div>
@@ -488,7 +432,7 @@ function Duel({ s, player, banner, keyboard, fx, onLeave, refresh }: SubProps & 
     <FeedbackCard result={last.result} value={last.value} k={me.guesses.length} />
   ) : (
     <div className="msg-area compact">
-      <img className="game-mascot a-float8" src={`${import.meta.env.BASE_URL}mascot/mascot-happy.webp`} alt="" />
+      <img className="game-mascot a-float8" src={mascot()} alt="" />
       <div className="bubble">Same secret number for you and {friend}. Find it first!</div>
     </div>
   );
@@ -560,7 +504,7 @@ function DuelResult({ s, player, myName, banner, onLeave, refresh }: SubProps & 
 
   const rematch = async () => {
     setBusy(true);
-    try { await api.rematch(s.code!, player); } catch { /* banner */ }
+    try { await rooms.nextRound(s.code!, player); } catch { /* banner */ }
     await refresh();
     setBusy(false);
   };
@@ -572,7 +516,7 @@ function DuelResult({ s, player, myName, banner, onLeave, refresh }: SubProps & 
         {iWon && <Confetti />}
         <img
           className={iWon ? 'a-jump' : draw ? 'a-float8' : 'a-sway'}
-          src={`${import.meta.env.BASE_URL}mascot/mascot-${iWon ? 'win' : draw ? 'happy' : 'sad'}.webp`}
+          src={mascot(iWon ? 'win' : draw ? 'happy' : 'sad')}
           alt=""
         />
       </div>
@@ -600,7 +544,7 @@ function DuelResult({ s, player, myName, banner, onLeave, refresh }: SubProps & 
       </div>
       <div className="result-actions">
         <button type="button" className="btn btn-primary" onClick={() => void rematch()} disabled={busy}>REMATCH</button>
-        <button type="button" className="btn btn-white" onClick={onLeave}>Back to home</button>
+        <button type="button" className="btn btn-white" onClick={onLeave}>Back to Guessing</button>
       </div>
     </div>
   );

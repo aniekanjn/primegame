@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import { triesLeft, triesWord, type Round } from '../game/logic';
-import { FeedbackCard, GuessPanel, MascotBubble } from '../components/GuessPanel';
-import { CloseIcon } from '../components/Icons';
-import type { Sfx } from '../feedback';
+import { triesLeft, triesWord, type Round } from './logic';
+import { FeedbackCard, GuessPanel, MascotBubble } from './GuessPanel';
+import { CloseIcon } from '../../app/shell/Icons';
+import type { Fx } from '../../app/shell/feedback';
+import { mascot } from '../../app/shell/ui';
 
 interface GameProps {
   round: Round;
@@ -10,7 +11,7 @@ interface GameProps {
   onGuess: (value: number) => void;
   onQuit: () => void;
   keyboard: boolean;
-  fx: (k: Sfx | 'buzz-tap' | 'buzz-error') => void;
+  fx: Fx;
   roundId: number;
 }
 
@@ -77,7 +78,7 @@ export function Win({ round, name, onAgain, onChangeLevel }: EndProps) {
     <div className="screen">
       <div className="banner">
         <Confetti />
-        <img className="a-jump" src={`${import.meta.env.BASE_URL}mascot/mascot-win.webp`} alt="" />
+        <img className="a-jump" src={mascot('win')} alt="" />
       </div>
       <h1 className="result-title">{name ? `You got it, ${name}!` : 'You got it!'}</h1>
       <p className="result-text">
@@ -98,7 +99,7 @@ export function Lose({ round, onAgain, onChangeLevel }: EndProps) {
     <div className="screen">
       <div className="lose-hero" aria-hidden="true">
         <div className="circle" />
-        <img className="a-sway" src={`${import.meta.env.BASE_URL}mascot/mascot-sad.webp`} alt="" />
+        <img className="a-sway" src={mascot('sad')} alt="" />
       </div>
       <h1 className="result-title">So close!</h1>
       <p className="result-text">You used all {round.level.tries} tries this round.</p>

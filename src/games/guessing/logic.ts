@@ -84,31 +84,6 @@ export function submitGuess(r: Round, value: number): Round {
   return next;
 }
 
-const NAME_RE = /^[\p{L}\p{M}' \-’]+$/u;
-
-export function validateName(
-  raw: string,
-): { ok: true; name: string } | { ok: false; error: 'empty' | 'invalid' } {
-  const name = raw.trim().replace(/\s+/g, ' ');
-  if (name.length === 0) return { ok: false, error: 'empty' };
-  if (name.length > 20 || !NAME_RE.test(name)) return { ok: false, error: 'invalid' };
-  return { ok: true, name };
-}
-
-// ---------- Friend mode helpers ----------
-
-export const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-
-export function makeRoomCode(rand: () => number = Math.random): string {
-  let s = '';
-  for (let i = 0; i < 4; i++) s += CODE_ALPHABET[Math.floor(rand() * CODE_ALPHABET.length)];
-  return s;
-}
-
-export function normalizeCode(raw: string): string {
-  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-}
-
 export interface DuelPlayerResult {
   found: boolean;
   tries: number;

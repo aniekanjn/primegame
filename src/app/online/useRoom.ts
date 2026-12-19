@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type RoomState } from './api';
+import { rooms, type RoomState } from './api';
 
 export type Conn = 'ok' | 'reconnecting' | 'lost';
 
 /** Polls the room once a second. Tracks connection health for the banner. */
-export function useRoom(code: string | null, player: string) {
-  const [state, setState] = useState<RoomState | null>(null);
+export function useRoom<G>(code: string | null, player: string) {
+  const [state, setState] = useState<RoomState<G> | null>(null);
   const [conn, setConn] = useState<Conn>('ok');
   const failingSince = useRef<number | null>(null);
   const alive = useRef(true);
@@ -13,7 +13,7 @@ export function useRoom(code: string | null, player: string) {
   const refresh = useCallback(async () => {
     if (!code) return;
     try {
-      const s = await api.state(code, player);
+      const s = await rooms.state<G>(code, player);
       if (!alive.current) return;
       failingSince.current = null;
       setConn('ok');

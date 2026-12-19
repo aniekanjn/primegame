@@ -7,7 +7,14 @@ import '@fontsource/instrument-sans/600.css';
 import '@fontsource/instrument-sans/700.css';
 import './styles/tokens.css';
 import './styles/app.css';
-import App from './App';
+import { initStore } from './app/store/store';
+import { GAME_IDS } from './games/registry';
+import App from './app/App';
+
+const data = initStore(GAME_IDS);
+// Apply saved motion / text size before the first paint.
+document.documentElement.dataset.motion = data.settings.animations ? 'on' : 'off';
+document.documentElement.dataset.text = data.settings.textSize;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

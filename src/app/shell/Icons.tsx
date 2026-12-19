@@ -51,3 +51,9 @@ export const UpDownIcon = () => (
     <path d="m6 11 6-6 6 6" stroke="#0F766E" /><path d="m6 19 6-6 6 6" stroke="#000000" />
   </svg>
 );
+export const GridIcon = ({ size = 24 }: P) => (
+  <svg {...base(size)} strokeWidth={2.2}>
+    <rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+    <rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+  </svg>
+);

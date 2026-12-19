@@ -1,16 +1,14 @@
-import { useState } from 'react';
-import { LEVELS, LEVEL_IDS, validateName, type LevelId } from '../game/logic';
-import { Sheet } from '../components/Overlay';
-import { ChevronIcon, FriendsIcon, GearIcon, PlusIcon, UpDownIcon } from '../components/Icons';
+import { LEVELS, LEVEL_IDS, type LevelId } from './logic';
+import { Sheet } from '../../app/shell/Overlay';
+import { BackIcon, ChevronIcon, FriendsIcon, GearIcon, PlusIcon, UpDownIcon } from '../../app/shell/Icons';
+import { HUB_NAME, mascot } from '../../app/shell/ui';
 
-export type HomeSheet = 'none' | 'name' | 'levels' | 'howto' | 'friend';
+export type HomeSheet = 'none' | 'levels' | 'howto' | 'friend';
 
 interface Props {
   sheet: HomeSheet;
   setSheet: (s: HomeSheet) => void;
-  nameClosable: boolean;
-  currentName: string;
-  saveName: (name: string) => void;
+  onBack: () => void;
   levelId: LevelId;
   startLevel: (id: LevelId) => void;
   openSettings: () => void;
@@ -27,17 +25,20 @@ export function Home(p: Props) {
   return (
     <div className="screen">
       <div className="topbar">
-        <span className="logo">
-          <span className="logo-tile" aria-hidden="true">?</span>Prime
+        <button type="button" className="round-btn" aria-label={`Back to ${HUB_NAME}`} onClick={p.onBack}>
+          <BackIcon />
+        </button>
+        <span className="g-logo">
+          <span className="g-logo-tile" aria-hidden="true">?</span>Guessing
         </span>
-        <button type="button" className="round-btn" aria-label="Settings" onClick={p.openSettings}>
+        <button type="button" className="round-btn" aria-label="Guessing settings" onClick={p.openSettings}>
           <GearIcon />
         </button>
       </div>
 
       <div className="hero" aria-hidden="true">
         <div className="circle" />
-        <img className="mascot a-float" src={`${import.meta.env.BASE_URL}mascot/mascot-happy.webp`} alt="" />
+        <img className="mascot a-float" src={mascot()} alt="" />
         <div className="shadow" />
         <span className="tile t1 a-drift">3</span>
         <span className="tile t2 a-drift">?</span>
@@ -66,16 +67,6 @@ export function Home(p: Props) {
           </button>
         </div>
       </div>
-
-      {p.sheet === 'name' && (
-        <NameSheet
-          initial={p.currentName}
-          onClose={p.nameClosable ? close : undefined}
-          onSave={(n) => {
-            p.saveName(n);
-          }}
-        />
-      )}
 
       {p.sheet === 'levels' && (
         <Sheet title="Pick a level" onClose={close}>
@@ -113,7 +104,7 @@ export function Home(p: Props) {
           {p.online && !p.onlineReady && (
             <div role="alert" className="inline-msg info">
               <span className="im-icon" aria-hidden="true">i</span>
-              <div className="im-1">Friend mode isn’t switched on yet. Ask the person who shared Prime with you.</div>
+              <div className="im-1">{`Friend mode isn’t switched on yet. Ask the person who shared ${HUB_NAME} with you.`}</div>
             </div>
           )}
           {p.friendError && (
@@ -156,7 +147,7 @@ function HowToSheet({ onClose }: { onClose: () => void }) {
       <ol className="steps">
         <li>
           <span className="step-icon" style={{ borderRadius: '50%', background: 'var(--accent-tint)' }} aria-hidden="true">
-            <img src={`${import.meta.env.BASE_URL}mascot/mascot-happy.webp`} alt="" style={{ width: 40 }} />
+            <img src={mascot()} alt="" style={{ width: 40 }} />
           </span>
           <span>
             <b>I pick a secret number</b>
@@ -184,65 +175,6 @@ function HowToSheet({ onClose }: { onClose: () => void }) {
       <button type="button" className="btn btn-primary plain" style={{ marginTop: 16 }} onClick={onClose}>
         Got it
       </button>
-    </Sheet>
-  );
-}
-
-function NameSheet({ initial, onClose, onSave }: { initial: string; onClose?: () => void; onSave: (n: string) => void }) {
-  const [value, setValue] = useState(initial);
-  const [err, setErr] = useState<null | 'empty' | 'invalid'>(null);
-  const submit = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const r = validateName(value);
-    if (!r.ok) {
-      setErr(r.error);
-      return;
-    }
-    onSave(r.name);
-  };
-  return (
-    <Sheet title="" onClose={onClose} showHandle={Boolean(onClose)} header="none" labelId="name-title">
-      {onClose && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8, marginBottom: -40 }}>
-          <button type="button" className="round-btn flat" aria-label="Close" onClick={onClose}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </button>
-        </div>
-      )}
-      <form onSubmit={submit} noValidate>
-        <div className="name-avatar" aria-hidden="true">
-          <img className="a-float8" src={`${import.meta.env.BASE_URL}mascot/mascot-happy.webp`} alt="" style={{ width: 70 }} />
-        </div>
-        <h2 id="name-title" className="name-title">Hi there! What’s your name?</h2>
-        <p className="sheet-sub center" style={{ marginTop: 10 }}>I’ll use it to cheer you on.</p>
-        <label htmlFor="player-name" className="field-label">Your name</label>
-        <input
-          id="player-name"
-          className="text-field"
-          type="text"
-          autoComplete="given-name"
-          maxLength={20}
-          placeholder="Type your name"
-          value={value}
-          data-autofocus
-          aria-invalid={err ? 'true' : undefined}
-          aria-describedby={err ? 'name-err' : undefined}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setErr(null);
-          }}
-        />
-        {err && (
-          <div id="name-err" role="alert" className="inline-msg">
-            <span className="im-icon" aria-hidden="true">!</span>
-            <div className="im-1">{err === 'empty' ? 'Please type your name' : 'Use letters only, up to 20'}</div>
-          </div>
-        )}
-        <button type="submit" className="btn btn-primary" style={{ marginTop: 18 }}>
-          LET’S PLAY
-        </button>
-        <p className="small-note">No email or sign-up needed. You can change your name in Settings.</p>
-      </form>
     </Sheet>
   );
 }

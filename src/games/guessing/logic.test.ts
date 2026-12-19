@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CODE_ALPHABET, LEVELS, decideWinner, makeRoomCode, newRound, normalizeCode, pressDelete,
-  pressDigit, submitGuess, triesLeft, validate, validateName, type Round,
+  LEVELS, decideWinner, newRound, pressDelete, pressDigit, submitGuess, triesLeft, validate, type Round,
 } from './logic';
+import { CODE_ALPHABET, makeRoomCode, normalizeCode, validateName } from '../../app/validate';
 
 const easy = LEVELS.easy;
 const easyRound = (secret: number): Round => ({ level: easy, secret, guesses: [], status: 'playing' });
