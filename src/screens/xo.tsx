@@ -15,6 +15,7 @@ import { chooseMove } from '../games/xo/ai';
 import { canUndo, isYourTurn, move, newMatch, nextRound, restart, turnOf, undo, type First, type LocalMode, type Match } from '../games/xo/match';
 import { markPlayed, recordResult, useData, useGameSettings } from '../app/store/store';
 import { useFx } from '../app/feedback';
+import { reportPlay } from '../app/stats';
 import { rooms } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
 import { useGameSettingsScreen } from './shared';
@@ -200,7 +201,9 @@ export function XoGame() {
   useEffect(() => {
     if (!m.result) return;
     const kind = m.result.kind;
-    if (computer) recordResult('xo', kind === 'win' ? 'win' : kind === 'lose' ? 'lose' : 'draw');
+    const outcome = kind === 'win' ? 'win' : kind === 'lose' ? 'lose' : 'draw';
+    if (computer) recordResult('xo', outcome);
+    reportPlay(computer ? { game: 'xo', mode: 'computer', result: outcome, level: m.level } : { game: 'xo', mode: 'phone', result: outcome === 'draw' ? 'draw' : 'win' });
     fx(kind === 'win' || !computer ? (kind === 'draw' ? 'tap' : 'win') : kind === 'lose' ? 'lose' : 'tap');
     fx(kind === 'lose' && computer ? 'buzz-error' : 'buzz-tap');
     res.current = window.setTimeout(() => setSheet(true), 1100);
@@ -345,7 +348,10 @@ export function XoOnlinePlay() {
       } catch {
         /* count it */
       }
-      if (!seen) recordResult('xo', result);
+      if (!seen) {
+        recordResult('xo', result);
+        reportPlay({ game: 'xo', mode: 'friend', result });
+      }
       fx(result === 'win' ? 'win' : result === 'lose' ? 'lose' : 'tap');
     }
     const t = window.setTimeout(() => setSheet(true), 1100);

@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 import { useData } from './store/store';
 import { setNavigator } from '../ui/go';
 import { applySettings } from '../ui/frame';
+import { setPlace, startStats } from './stats';
+import { Founder } from '../screens/founder';
 import { Home, NameScreen, Scores, Settings, Splash, Welcome } from '../screens/app';
 import { GuessOnline, Room, XoOnline } from '../screens/online';
 import { GuessLose, GuessOnlinePlay, GuessPlay, GuessSettings, GuessStart, GuessWin } from '../screens/guessing';
@@ -30,6 +32,8 @@ function Shell() {
   const { pathname } = useLocation();
   useEffect(() => setNavigator((to) => navigate(to)), [navigate]);
   useEffect(() => applySettings(d.settings), [d.settings]);
+  useEffect(() => startStats(), []);
+  useEffect(() => setPlace(pathname), [pathname]);
   useEffect(() => {
     window.scrollTo(0, 0);
     // Keep the home address as /<repo>/ (with the slash) so it stays inside the offline cache's scope.
@@ -62,6 +66,7 @@ function Shell() {
       <Route path="/play/xo/settings" element={n(<XoSettings />)} />
       <Route path="/play/xo/online" element={n(<XoOnline />)} />
       <Route path="/play/xo/online/:code" element={n(<XoOnlinePlay />)} />
+      <Route path="/founder" element={<Founder />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

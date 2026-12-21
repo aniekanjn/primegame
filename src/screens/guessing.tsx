@@ -12,6 +12,7 @@ import { GuessSettingsView } from '../views/GuessSettings';
 import { LEVELS, LEVEL_IDS, compare, type GuessResult, type Level, type LevelId } from '../games/guessing/logic';
 import { getData, markPlayed, recordResult, useData, useGameSettings } from '../app/store/store';
 import { useFx } from '../app/feedback';
+import { reportPlay } from '../app/stats';
 import { rooms } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
 import { useGameSettingsScreen } from './shared';
@@ -174,6 +175,7 @@ export function GuessPlay() {
     }
     const won = status === 'won';
     recordResult('guessing', won ? 'win' : 'lose', won ? { best: guesses.length } : undefined);
+    reportPlay({ game: 'guessing', mode: 'solo', result: won ? 'win' : 'lose', level: level.id, tries: guesses.length });
     fx(won ? 'win' : 'lose');
     fx(won ? 'buzz-tap' : 'buzz-error');
     const outcome: GuessOutcome = { won, secret: s.secret, guesses, level: level.id };
@@ -387,7 +389,10 @@ export function GuessOnlinePlay() {
       } catch {
         /* count it */
       }
-      if (!seen) recordResult('guessing', result, result === 'win' ? { best: game.me.tries } : undefined);
+      if (!seen) {
+        recordResult('guessing', result, result === 'win' ? { best: game.me.tries } : undefined);
+        reportPlay({ game: 'guessing', mode: 'friend', result, level: lv, tries: game.me.tries });
+      }
       fx(result === 'win' ? 'win' : result === 'lose' ? 'lose' : 'tap');
     }
     const outcome: GuessOutcome = { won: game.me.found, secret: game.secret, guesses: list, level: lv, online: { code, friend: fr, result } };

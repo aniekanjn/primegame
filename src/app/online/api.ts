@@ -9,7 +9,7 @@ export const onlineConfigured = Boolean(URL && KEY);
 
 export class NetError extends Error {}
 
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   if (!URL || !KEY) throw new NetError('not configured');
   let res: Response;
   try {

@@ -46,6 +46,25 @@ Runs on a free Supabase project. Its connection details are in `.env.production`
 design). Row-level security is on and the app can only call the `hub_*` functions, so nobody can
 read another player's secret.
 
+## Founder dashboard
+
+Open `/founder` (for example https://aniekanjn.github.io/primegame/founder) and enter the
+founder passcode. It shows players, who is online now (app open in the last 2 minutes), games
+per day, Guessing vs XO, top players, the latest games, friend matches in progress and every
+player. It refreshes every 20 seconds.
+
+How it works: `src/app/stats.ts` pings `stats_ping` when the app opens and every minute while it
+is on screen, and calls `stats_play` after each finished game. Both write to the `players` and
+`plays` tables, which the public key cannot read. Only `founder_stats(passcode)` returns the
+numbers. Ten wrong passcodes lock it for 15 minutes.
+
+Change the passcode from the dashboard (Change passcode), or, if you forget it, in
+Supabase → SQL Editor:
+
+```sql
+update founder_auth set pass_hash = extensions.crypt('your new passcode', extensions.gen_salt('bf', 10)) where id = 1;
+```
+
 ## Develop
 ```
 npm install

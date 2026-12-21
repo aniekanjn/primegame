@@ -631,6 +631,219 @@ begin
   end if;
 end $$;
 
+-- =====================================================================
+-- Founder stats: who plays, who is online, what gets played.
+--
+-- The app sends two things, both through SECURITY DEFINER functions:
+--   stats_ping  when the app opens and about once a minute while it is open
+--               (name, avatar, where they are, the totals kept on the phone)
+--   stats_play  after every finished game
+-- players and plays have row-level security ON with NO policies, so nobody can
+-- read them with the public key. Only founder_stats(passcode) returns them.
+-- The passcode is stored as a bcrypt hash in founder_auth (set it from the
+-- SQL editor, see the README), and 10 wrong tries lock it for 15 minutes.
+-- =====================================================================
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists players (
+  id uuid primary key,
+  name text not null default '',
+  avatar int not null default 0,
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  sessions int not null default 1,
+  installed boolean not null default false,
+  place text,                               -- 'home' | 'guessing' | 'xo' | ...
+  lifetime jsonb not null default '{}'      -- totals kept on the phone
+);
+create index if not exists players_last_seen on players(last_seen desc);
+
+create table if not exists plays (
+  id bigint generated always as identity primary key,
+  player_id uuid not null references players(id) on delete cascade,
+  game_id text not null,
+  mode text not null check (mode in ('solo', 'computer', 'friend', 'phone')),
+  result text not null check (result in ('win', 'lose', 'draw')),
+  level text,
+  tries int,
+  created_at timestamptz not null default now()
+);
+create index if not exists plays_created on plays(created_at desc);
+create index if not exists plays_player on plays(player_id);
+
+create table if not exists founder_auth (
+  id int primary key default 1 check (id = 1),
+  pass_hash text not null
+);
+create table if not exists founder_fails (at timestamptz not null default now());
+
+alter table players enable row level security;
+alter table plays enable row level security;
+alter table founder_auth enable row level security;
+alter table founder_fails enable row level security;
+revoke all on players, plays, founder_auth, founder_fails from anon, authenticated;
+
+-- Keep only small, known numbers from the phone's totals.
+create or replace function stats_clean_lifetime(p jsonb) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select coalesce(jsonb_object_agg(g, jsonb_build_object(
+           'played', least(greatest(coalesce((p -> g ->> 'played')::int, 0), 0), 1000000),
+           'won',    least(greatest(coalesce((p -> g ->> 'won')::int, 0), 0), 1000000),
+           'lost',   least(greatest(coalesce((p -> g ->> 'lost')::int, 0), 0), 1000000),
+           'draws',  least(greatest(coalesce((p -> g ->> 'draws')::int, 0), 0), 1000000),
+           'best',   least(greatest(coalesce((p -> g ->> 'best')::int, 0), 0), 1000),
+           'streak', least(greatest(coalesce((p -> g ->> 'streak')::int, 0), 0), 1000000))),
+         '{}'::jsonb)
+  from jsonb_object_keys(case when jsonb_typeof(p) = 'object' then p else '{}'::jsonb end) g
+  where g in ('guessing', 'xo') and jsonb_typeof(p -> g) = 'object'
+$$;
+
+create or replace function stats_touch(p_player uuid, p_name text, p_avatar int)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into players(id, name, avatar) values (p_player, hub_clean_name(p_name), least(greatest(coalesce(p_avatar, 0), 0), 5))
+  on conflict (id) do update set
+    name = case when hub_clean_name(p_name) = '' then players.name else hub_clean_name(p_name) end,
+    avatar = excluded.avatar,
+    sessions = players.sessions + case when players.last_seen < now() - interval '30 minutes' then 1 else 0 end,
+    last_seen = now();
+end $$;
+
+create or replace function stats_ping(p_player uuid, p_name text, p_avatar int, p_place text,
+                                      p_installed boolean, p_lifetime jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_player is null then return; end if;
+  perform stats_touch(p_player, p_name, p_avatar);
+  update players set
+    place = case when p_place ~ '^[a-z-]{1,20}$' then p_place else null end,
+    installed = coalesce(p_installed, false) or installed,
+    lifetime = case when p_lifetime is null then lifetime else stats_clean_lifetime(p_lifetime) end
+  where id = p_player;
+end $$;
+
+create or replace function stats_play(p_player uuid, p_name text, p_avatar int, p_game text, p_mode text,
+                                      p_result text, p_level text, p_tries int)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_player is null or not hub_game_known(p_game)
+     or p_mode not in ('solo', 'computer', 'friend', 'phone')
+     or p_result not in ('win', 'lose', 'draw') then
+    return;
+  end if;
+  perform stats_touch(p_player, p_name, p_avatar);
+  -- a real game takes a few seconds; ignore floods
+  if (select count(*) from plays where player_id = p_player and created_at > now() - interval '10 seconds') >= 4 then
+    return;
+  end if;
+  insert into plays(player_id, game_id, mode, result, level, tries)
+    values (p_player, p_game, p_mode, p_result,
+            case when p_level ~ '^[a-z]{1,10}$' then p_level else null end,
+            case when p_tries between 0 and 100 then p_tries else null end);
+end $$;
+
+create or replace function founder_check(p_pass text) returns text
+language plpgsql security definer set search_path = public as $$
+declare h text;
+begin
+  delete from founder_fails where at < now() - interval '1 day';
+  if (select count(*) from founder_fails where at > now() - interval '15 minutes') >= 10 then
+    return 'locked';
+  end if;
+  select pass_hash into h from founder_auth where id = 1;
+  if h is null then return 'unset'; end if;
+  if p_pass is not null and extensions.crypt(p_pass, h) = h then return 'ok'; end if;
+  insert into founder_fails default values;
+  return 'wrong';
+end $$;
+
+create or replace function founder_change_pass(p_old text, p_new text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text := founder_check(p_old);
+begin
+  if c <> 'ok' then return c; end if;
+  if length(coalesce(p_new, '')) < 8 then return 'short'; end if;
+  update founder_auth set pass_hash = extensions.crypt(p_new, extensions.gen_salt('bf', 10)) where id = 1;
+  return 'ok';
+end $$;
+
+-- Everything the founder dashboard shows, in one call. p_tz: the viewer's time
+-- zone (e.g. 'Africa/Lagos') so "today" and the daily bars match their clock.
+create or replace function founder_stats(p_pass text, p_tz text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  c text := founder_check(p_pass);
+  tz text := 'UTC';
+  today date;
+  res jsonb;
+begin
+  if c <> 'ok' then return jsonb_build_object('error', c); end if;
+  if exists (select 1 from pg_timezone_names where name = p_tz) then tz := p_tz; end if;
+  today := (now() at time zone tz)::date;
+
+  with p as (
+    select pl.*,
+      coalesce((pl.lifetime -> 'guessing' ->> 'played')::int, 0) + coalesce((pl.lifetime -> 'xo' ->> 'played')::int, 0) as l_played,
+      coalesce((pl.lifetime -> 'guessing' ->> 'won')::int, 0) + coalesce((pl.lifetime -> 'xo' ->> 'won')::int, 0) as l_won,
+      (select count(*) from plays x where x.player_id = pl.id) as t_played,
+      (select count(*) from plays x where x.player_id = pl.id and x.result = 'win') as t_won,
+      (select x.game_id from plays x where x.player_id = pl.id group by x.game_id order by count(*) desc limit 1) as fav
+    from players pl
+  ), ranked as (
+    select p.*, greatest(l_played, t_played) as played, greatest(l_won, t_won) as won from p
+  ), days as (
+    select d::date as day from generate_series(today - 13, today, interval '1 day') d
+  )
+  select jsonb_build_object(
+    'tz', tz,
+    'server_now', now(),
+    'players', (select jsonb_build_object(
+        'total', count(*),
+        'new_today', count(*) filter (where (first_seen at time zone tz)::date = today),
+        'new_7d', count(*) filter (where (first_seen at time zone tz)::date > today - 7),
+        'active_today', count(*) filter (where (last_seen at time zone tz)::date = today),
+        'active_7d', count(*) filter (where (last_seen at time zone tz)::date > today - 7),
+        'installed', count(*) filter (where installed)) from players),
+    'online', coalesce((select jsonb_agg(jsonb_build_object('name', name, 'avatar', avatar, 'place', place, 'last_seen', last_seen)
+                         order by last_seen desc)
+                        from players where last_seen > now() - interval '2 minutes'), '[]'::jsonb),
+    'plays', (select jsonb_build_object(
+        'total', count(*),
+        'today', count(*) filter (where (created_at at time zone tz)::date = today),
+        'last_7d', count(*) filter (where (created_at at time zone tz)::date > today - 7),
+        'guessing', count(*) filter (where game_id = 'guessing'),
+        'xo', count(*) filter (where game_id = 'xo'),
+        'solo', count(*) filter (where mode = 'solo'),
+        'computer', count(*) filter (where mode = 'computer'),
+        'friend', count(*) filter (where mode = 'friend'),
+        'phone', count(*) filter (where mode = 'phone')) from plays),
+    'days', (select jsonb_agg(jsonb_build_object(
+        'day', days.day,
+        'plays', (select count(*) from plays x where (x.created_at at time zone tz)::date = days.day),
+        'guessing', (select count(*) from plays x where x.game_id = 'guessing' and (x.created_at at time zone tz)::date = days.day),
+        'xo', (select count(*) from plays x where x.game_id = 'xo' and (x.created_at at time zone tz)::date = days.day),
+        'players', (select count(distinct x.player_id) from plays x where (x.created_at at time zone tz)::date = days.day),
+        'new_players', (select count(*) from players y where (y.first_seen at time zone tz)::date = days.day))
+        order by days.day) from days),
+    'top', coalesce((select jsonb_agg(t) from (
+        select name, avatar, played, won, fav, last_seen,
+               greatest(coalesce((lifetime -> 'guessing' ->> 'streak')::int, 0), coalesce((lifetime -> 'xo' ->> 'streak')::int, 0)) as streak
+        from ranked where played > 0 order by played desc, won desc limit 10) t), '[]'::jsonb),
+    'recent', coalesce((select jsonb_agg(t) from (
+        select pl.name, pl.avatar, x.game_id, x.mode, x.result, x.level, x.tries, x.created_at
+        from plays x join players pl on pl.id = x.player_id order by x.created_at desc limit 20) t), '[]'::jsonb),
+    'rooms', coalesce((select jsonb_agg(t) from (
+        select code, game_id, status, host_name, guest_name, round, score, updated_at from rooms
+        where status in ('ready', 'playing') and guest_id is not null and updated_at > now() - interval '15 minutes'
+        order by updated_at desc limit 20) t), '[]'::jsonb),
+    'all', coalesce((select jsonb_agg(t) from (
+        select name, avatar, played, won, fav, first_seen, last_seen, sessions, installed
+        from ranked order by last_seen desc limit 300) t), '[]'::jsonb)
+  ) into res;
+  return res;
+end $$;
+
 -- Only these are callable from the app (with the public "anon" key).
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function hub_create_room(text, uuid, text, jsonb) to anon, authenticated;
@@ -641,3 +854,7 @@ grant execute on function hub_start(text, uuid) to anon, authenticated;
 grant execute on function hub_move(text, uuid, jsonb) to anon, authenticated;
 grant execute on function hub_next_round(text, uuid) to anon, authenticated;
 grant execute on function hub_leave_room(text, uuid) to anon, authenticated;
+grant execute on function stats_ping(uuid, text, int, text, boolean, jsonb) to anon, authenticated;
+grant execute on function stats_play(uuid, text, int, text, text, text, text, int) to anon, authenticated;
+grant execute on function founder_stats(text, text) to anon, authenticated;
+grant execute on function founder_change_pass(text, text) to anon, authenticated;
