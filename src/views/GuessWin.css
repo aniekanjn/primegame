@@ -1,0 +1,30 @@
+.s-GuessWin svg{overflow:visible}
+.s-GuessWin{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-GuessWin a{color:#1B1830;text-decoration:none}
+.s-GuessWin a:hover{color:#1B1830}
+.s-GuessWin button{font-family:inherit;cursor:pointer}
+.s-GuessWin .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-GuessWin .press:active{transform:scale(.97)}
+@keyframes GuessWin-rise{from{opacity:0;transform:translateY(10px)}}
+.s-GuessWin .rise{animation:GuessWin-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessWin-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-GuessWin .blink{transform-box:fill-box;transform-origin:center;animation:GuessWin-blink 4s infinite}
+@keyframes GuessWin-bob{50%{transform:translateY(-6px)}}
+.s-GuessWin .bob{animation:GuessWin-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessWin-wave{50%{transform:rotate(-24deg)}}
+.s-GuessWin .wave{transform-box:fill-box;transform-origin:100% 100%;animation:GuessWin-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessWin-wave2{50%{transform:rotate(24deg)}}
+.s-GuessWin .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:GuessWin-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessWin-conf{0%{transform:translateY(-30px) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(440px) rotate(var(--r));opacity:0}}
+.s-GuessWin .conf{position:absolute;top:0;animation:GuessWin-conf 3s linear infinite both}
+@keyframes GuessWin-hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-14px) scale(1.03,.97)}50%{transform:translateY(0) scale(1.05,.95)}65%{transform:translateY(-4px)}}
+.s-GuessWin .hop{animation:GuessWin-hop 1.6s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes GuessWin-spark{0%{opacity:0;transform:scale(.3)}50%{opacity:1}100%{opacity:0;transform:scale(1.2) rotate(40deg)}}
+.s-GuessWin .spark{transform-box:fill-box;transform-origin:center;animation:GuessWin-spark 1.2s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes GuessWin-num{from{opacity:0;transform:scale(.5)}60%{transform:scale(1.08)}}
+.s-GuessWin .num{transform-origin:center;animation:GuessWin-num 520ms 200ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes GuessWin-badge{0%,40%{transform:scale(0)}75%{transform:scale(1.25)}100%{transform:scale(1)}}
+.s-GuessWin .badge{animation:GuessWin-badge 700ms 300ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes GuessWin-draw{from{stroke-dashoffset:1}}
+.s-GuessWin .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:GuessWin-draw 600ms 650ms cubic-bezier(.65,0,.35,1) both}
+@media (prefers-reduced-motion: reduce){.s-GuessWin *, .s-GuessWin{animation:none!important;transition:none!important}}

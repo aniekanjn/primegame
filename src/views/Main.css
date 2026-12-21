@@ -1,0 +1,25 @@
+.s-Main svg{overflow:visible}
+@keyframes Main-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes Main-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-Main .shakeA{animation:Main-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Main .shakeB{animation:Main-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Main{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-Main a{color:#1B1830;text-decoration:none}
+.s-Main a:hover{color:#1B1830}
+.s-Main .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-Main .press:active{transform:scale(.97)}
+@keyframes Main-rise{from{opacity:0;transform:translateY(10px)}}
+.s-Main .rise{animation:Main-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Main-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Main .blink{transform-box:fill-box;transform-origin:center;animation:Main-blink 4s infinite}
+@keyframes Main-bob{50%{transform:translateY(-7px)}}
+.s-Main .bob{animation:Main-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Main-wave{50%{transform:rotate(-22deg)}}
+.s-Main .wave{transform-box:fill-box;transform-origin:100% 100%;animation:Main-wave 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Main-sway{50%{transform:rotate(var(--r2))}}
+.s-Main .sway{animation:Main-sway 5s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Main-draw{from{stroke-dashoffset:1}}
+.s-Main .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:Main-draw 1.2s 300ms cubic-bezier(.65,0,.35,1) both}
+@keyframes Main-twinkle{50%{transform:scale(.6) rotate(20deg)}}
+.s-Main .twinkle{transform-box:fill-box;transform-origin:center;animation:Main-twinkle 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@media (prefers-reduced-motion: reduce){.s-Main *, .s-Main{animation:none!important;transition:none!important}}

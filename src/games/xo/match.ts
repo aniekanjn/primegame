@@ -3,7 +3,7 @@
 import { emptyBoard, isDraw, nextTurn, play, winner, type Board, type Level, type Mark } from './logic';
 
 export type LocalMode = 'computer' | 'samePhone';
-export type First = 'me' | 'turns';
+export type First = 'me' | 'them' | 'turns';
 
 export interface Player {
   name: string;
@@ -104,9 +104,9 @@ export function restart(m: Match): Match {
   return { ...m, board: emptyBoard(), history: [], result: null };
 }
 
-/** Next round. With "Take turns" the sides swap so the starter alternates; with "Me" you are always X. */
+/** Next round. "Take turns" swaps sides so the starter alternates; "Me" makes you X (X goes first); "Them" makes you O. */
 export function nextRound(m: Match): Match {
-  const youMark: Mark = m.first === 'me' ? 'X' : m.you.mark === 'X' ? 'O' : 'X';
+  const youMark: Mark = m.first === 'me' ? 'X' : m.first === 'them' ? 'O' : m.you.mark === 'X' ? 'O' : 'X';
   return {
     ...m,
     round: m.round + 1,

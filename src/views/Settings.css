@@ -1,0 +1,24 @@
+.s-Settings svg{overflow:visible}
+@keyframes Settings-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes Settings-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-Settings .shakeA{animation:Settings-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Settings .shakeB{animation:Settings-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Settings{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-Settings a{color:#1B1830;text-decoration:none}
+.s-Settings a:hover{color:#1B1830}
+.s-Settings button{font-family:inherit;cursor:pointer}
+@keyframes Settings-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Settings .blink{transform-box:fill-box;transform-origin:center;animation:Settings-blink 4s infinite}
+@keyframes Settings-bob{50%{transform:translateY(-4px)}}
+.s-Settings .bob{animation:Settings-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Settings-sway{50%{transform:rotate(-1deg)}}
+.s-Settings .sway{animation:Settings-sway 5s cubic-bezier(.65,0,.35,1) infinite}
+.s-Settings .knob{transition:transform 220ms cubic-bezier(.34,1.3,.64,1)}
+.s-Settings .track{transition:background-color 180ms}
+.s-Settings .seg{transition:background-color 180ms,color 180ms}
+.s-Settings .prev{transition:font-size 200ms cubic-bezier(.22,1,.36,1)}
+.s-Settings .field:focus-within{border-color:#B7ACFA;box-shadow:0 0 0 4px #EEEAFE}
+.s-Settings input:focus{outline:none}
+@keyframes Settings-swap{from{opacity:0;transform:scale(.55) rotate(-8deg)}60%{transform:scale(1.08) rotate(2deg)}}
+.s-Settings .swap{animation:Settings-swap 420ms cubic-bezier(.34,1.4,.64,1) both}
+@media (prefers-reduced-motion: reduce){.s-Settings *, .s-Settings{animation:none!important;transition:none!important}}

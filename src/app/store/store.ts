@@ -8,7 +8,11 @@ const OLD_PRIME_KEY = 'prime:v1';
 const OLD_XO_KEY = 'xo:v1';
 
 export type Result = 'win' | 'lose' | 'draw';
-export type TextSize = 'normal' | 'large';
+/** Text size: Default, Large, Larger. */
+export type TextScale = 0 | 1 | 2;
+export const TEXT_SCALES = [1, 1.13, 1.27];
+export type StampId = 'first-win' | 'in-3-tries' | 'xo-3-row';
+export const STAMP_IDS: StampId[] = ['first-win', 'in-3-tries', 'xo-3-row'];
 
 export interface GameScores {
   played: number;
@@ -18,14 +22,15 @@ export interface GameScores {
   /** Game-defined. Guessing: fewest tries in a win. */
   best?: number;
   lastPlayedAt?: string;
+  /** Wins in a row in this game. */
+  streak?: number;
 }
 
 export interface SharedSettings {
   sound: boolean;
   vibration: boolean;
   animations: boolean;
-  textSize: TextSize;
-  notifyNewGames: boolean;
+  textScale: TextScale;
 }
 
 export interface GameData {
@@ -35,11 +40,12 @@ export interface GameData {
 
 export interface Data {
   version: 1;
-  profile: { name: string | null; deviceId: string };
+  profile: { name: string | null; deviceId: string; avatar: number };
   settings: SharedSettings;
   games: Record<string, GameData>;
   streak: number;
-  seenGames: string[];
+  lastPlayedGameId: string | null;
+  stamps: StampId[];
 }
 
 /** Minimal Storage interface so tests can pass a fake. */
@@ -76,15 +82,15 @@ const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) 
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-export function defaults(knownGames: string[] = []): Data {
+export function defaults(): Data {
   return {
     version: 1,
-    profile: { name: null, deviceId: newId() },
-    settings: { sound: true, vibration: true, animations: !prefersReducedMotion(), textSize: 'normal', notifyNewGames: true },
+    profile: { name: null, deviceId: newId(), avatar: 0 },
+    settings: { sound: true, vibration: true, animations: !prefersReducedMotion(), textScale: 0 },
     games: {},
     streak: 0,
-    // Games that exist when you first open the app are not "new".
-    seenGames: [...knownGames],
+    lastPlayedGameId: null,
+    stamps: [],
   };
 }
 
@@ -93,12 +99,13 @@ function cleanScores(v: unknown): GameScores {
   const out: GameScores = { played: num(s.played), won: num(s.won), lost: num(s.lost), draws: num(s.draws) };
   if (typeof s.best === 'number' && s.best > 0) out.best = Math.floor(s.best);
   if (typeof s.lastPlayedAt === 'string') out.lastPlayedAt = s.lastPlayedAt;
+  if (num(s.streak) > 0) out.streak = num(s.streak);
   return out;
 }
 
 /** Reads saved data defensively: bad or missing fields fall back to defaults. */
-export function parse(raw: unknown, knownGames: string[] = []): Data {
-  const d = defaults(knownGames);
+export function parse(raw: unknown): Data {
+  const d = defaults();
   if (!isObj(raw)) return d;
   const p = isObj(raw.profile) ? raw.profile : {};
   const s = isObj(raw.settings) ? raw.settings : {};
@@ -114,17 +121,19 @@ export function parse(raw: unknown, knownGames: string[] = []): Data {
     profile: {
       name: typeof p.name === 'string' && p.name.trim() ? p.name : null,
       deviceId: typeof p.deviceId === 'string' && p.deviceId.length > 10 ? p.deviceId : d.profile.deviceId,
+      avatar: typeof p.avatar === 'number' && p.avatar >= 0 && p.avatar <= 5 ? Math.floor(p.avatar) : 0,
     },
     settings: {
       sound: bool(s.sound, d.settings.sound),
       vibration: bool(s.vibration, d.settings.vibration),
       animations: bool(s.animations, d.settings.animations),
-      textSize: s.textSize === 'large' ? 'large' : 'normal',
-      notifyNewGames: bool(s.notifyNewGames, true),
+      // Old saves had textSize: 'normal' | 'large'.
+      textScale: s.textScale === 1 || s.textScale === 2 ? s.textScale : s.textSize === 'large' ? 1 : 0,
     },
     games,
     streak: num(raw.streak),
-    seenGames: Array.isArray(raw.seenGames) ? raw.seenGames.filter((x): x is string => typeof x === 'string') : d.seenGames,
+    lastPlayedGameId: typeof raw.lastPlayedGameId === 'string' ? raw.lastPlayedGameId : latestPlayed(games),
+    stamps: Array.isArray(raw.stamps) ? STAMP_IDS.filter((x) => (raw.stamps as unknown[]).includes(x)) : [],
   };
 }
 
@@ -134,6 +143,19 @@ export function gameData(d: Data, id: string): GameData {
 
 // ---------------------------------------------------------------- pure updates
 
+function latestPlayed(games: Record<string, GameData>): string | null {
+  let best: string | null = null;
+  let at = '';
+  for (const [id, g] of Object.entries(games)) {
+    if (g.scores.lastPlayedAt && g.scores.lastPlayedAt > at) {
+      at = g.scores.lastPlayedAt;
+      best = id;
+    }
+  }
+  return best;
+}
+
+/** Records one finished round. extra.tries: Guessing tries used in a win. */
 export function applyResult(d: Data, gameId: string, result: Result, extra?: { best?: number }, now = new Date()): Data {
   const g = gameData(d, gameId);
   const s = { ...g.scores };
@@ -143,8 +165,24 @@ export function applyResult(d: Data, gameId: string, result: Result, extra?: { b
   else s.draws += 1;
   if (result === 'win' && extra?.best != null && extra.best > 0 && (s.best == null || extra.best < s.best)) s.best = extra.best;
   s.lastPlayedAt = now.toISOString();
+  s.streak = result === 'win' ? (s.streak ?? 0) + 1 : result === 'lose' ? 0 : (s.streak ?? 0);
   const streak = result === 'win' ? d.streak + 1 : result === 'lose' ? 0 : d.streak;
-  return { ...d, streak, games: { ...d.games, [gameId]: { ...g, scores: s } } };
+  const stamps = new Set(d.stamps);
+  if (result === 'win') stamps.add('first-win');
+  if (result === 'win' && gameId === 'guessing' && extra?.best != null && extra.best <= 3) stamps.add('in-3-tries');
+  if (result === 'win' && gameId === 'xo' && s.streak >= 3) stamps.add('xo-3-row');
+  return {
+    ...d,
+    streak,
+    lastPlayedGameId: gameId,
+    stamps: STAMP_IDS.filter((x) => stamps.has(x)),
+    games: { ...d.games, [gameId]: { ...g, scores: s } },
+  };
+}
+
+/** Marks a game as the last one played (Home shows its card with the lavender border). */
+export function touchGame(d: Data, gameId: string): Data {
+  return d.lastPlayedGameId === gameId ? d : { ...d, lastPlayedGameId: gameId };
 }
 
 export function totals(d: Data): { played: number; won: number; streak: number } {
@@ -189,9 +227,9 @@ function readJSON(kv: KV, key: string): unknown {
  * Prime app, which is now the Guessing game, and xo:v1), copies the name,
  * scores and game settings across once, then deletes the old keys.
  */
-export function loadData(kv: KV, knownGames: string[] = []): Data {
+export function loadData(kv: KV): Data {
   const current = readJSON(kv, STORAGE_KEY);
-  let d = current ? parse(current, knownGames) : defaults(knownGames);
+  let d = current ? parse(current) : defaults();
 
   const prime = readJSON(kv, OLD_PRIME_KEY);
   const xo = readJSON(kv, OLD_XO_KEY);
@@ -234,7 +272,7 @@ export function loadData(kv: KV, knownGames: string[] = []): Data {
           sound: bool(s.sound, d.settings.sound),
           vibration: bool(s.vibration, d.settings.vibration),
           animations: bool(s.animations, d.settings.animations),
-          textSize: s.textSize === 'large' ? 'large' : d.settings.textSize,
+          textScale: s.textSize === 'large' ? 1 : d.settings.textScale,
         },
       };
     }
@@ -295,14 +333,14 @@ let state: Data | null = null;
 const listeners = new Set<() => void>();
 
 /** Called once at start-up with the registry's game ids. */
-export function initStore(knownGames: string[]): Data {
+export function initStore(): Data {
   kv = storage();
-  state = loadData(kv, knownGames);
+  state = loadData(kv);
   return state;
 }
 
 export function getData(): Data {
-  if (!state) state = initStore([]);
+  if (!state) state = initStore();
   return state;
 }
 
@@ -340,6 +378,7 @@ export function useProfile() {
   return {
     name: d.profile.name,
     deviceId: d.profile.deviceId,
+    avatar: d.profile.avatar,
     setName: (name: string) => update((x) => ({ ...x, profile: { ...x.profile, name } })),
   };
 }
@@ -368,5 +407,8 @@ export function useGameSettings<T extends Record<string, unknown>>(gameId: strin
 
 export const resetAll = () => update(resetAllScores);
 export const resetGame = (gameId: string) => update((d) => resetGameScores(d, gameId));
-export const markSeen = (ids: string[]) =>
-  update((d) => ({ ...d, seenGames: Array.from(new Set([...d.seenGames, ...ids])) }));
+export const markPlayed = (gameId: string) => update((d) => touchGame(d, gameId));
+
+export function setAvatar(avatar: number) {
+  update((d) => ({ ...d, profile: { ...d.profile, avatar } }));
+}

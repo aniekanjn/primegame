@@ -1,0 +1,180 @@
+// The app's own screens (Loading, Welcome, Name, Home, Scores, Settings).
+// Markup lives in src/views (ported from the design); this file feeds it data.
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { SplashView } from '../views/Splash';
+import { MainView } from '../views/Main';
+import { NameView } from '../views/Name';
+import { HomeView } from '../views/Home';
+import { ScoresView } from '../views/Scores';
+import { SettingsView } from '../views/Settings';
+import { AVATAR_NAMES } from '../ui/Avatar';
+import { getData, setAvatar, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
+import { validateName } from '../app/validate';
+import { useFx } from '../app/feedback';
+
+export function greeting(now = new Date()): string {
+  const h = now.getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/** 0 · Loading. Moves on by itself after 1.8 s; a tap skips ahead. */
+export function Splash() {
+  const navigate = useNavigate();
+  const done = useRef(false);
+  const next = () => {
+    if (done.current) return;
+    done.current = true;
+    navigate(getData().profile.name ? '/home' : '/welcome', { replace: true });
+  };
+  useEffect(() => {
+    const t = window.setTimeout(next, 1800);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <SplashView v={{ on: { Main: next } }} />;
+}
+
+/** 1 · Welcome */
+export function Welcome() {
+  return <MainView v={{}} />;
+}
+
+/** 2 · Your name */
+export function NameScreen() {
+  const navigate = useNavigate();
+  const profile = useProfile();
+  const [name, setName] = useState(profile.name ?? '');
+  const ok = validateName(name).ok;
+  const save = () => {
+    if (!ok) return;
+    profile.setName(name.trim());
+    navigate('/home', { replace: true });
+  };
+  return (
+    <NameView
+      v={{
+        name,
+        ok,
+        onName: (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value.slice(0, 20)),
+        onKey: (e: KeyboardEvent) => e.key === 'Enter' && save(),
+        on: { Home: save },
+      }}
+    />
+  );
+}
+
+/** 3 · Home */
+export function Home() {
+  const d = useData();
+  return (
+    <HomeView
+      v={{
+        greeting: greeting(),
+        name: d.profile.name ?? '',
+        avatar: d.profile.avatar,
+        last: d.lastPlayedGameId,
+      }}
+    />
+  );
+}
+
+/** 7 · Scores */
+export function Scores() {
+  const d = useData();
+  const g = d.games.guessing?.scores;
+  const x = d.games.xo?.scores;
+  let played = 0;
+  let won = 0;
+  for (const s of Object.values(d.games)) {
+    played += s.scores.played;
+    won += s.scores.won;
+  }
+  const rate = played ? Math.round((won / played) * 100) : 0;
+  const greens = Math.round((rate / 100) * 40);
+  const ticks = Array.from({ length: 40 }, (_, i) => ({
+    h: i % 5 === 0 ? '20px' : '13px',
+    bg: i < greens ? '#2BB463' : '#E2E2E8',
+    d: i * 12 + 'ms',
+  }));
+  const got = [d.stamps.includes('first-win'), d.stamps.includes('in-3-tries'), d.stamps.includes('xo-3-row')];
+  return (
+    <ScoresView
+      v={{
+        rate,
+        ticks,
+        best: g?.best ?? '–',
+        gWon: g?.won ?? 0,
+        xDraws: x?.draws ?? 0,
+        xWon: x?.won ?? 0,
+        got,
+        gotCount: got.filter(Boolean).length,
+      }}
+    />
+  );
+}
+
+/** 8 · Settings */
+export function Settings() {
+  const profile = useProfile();
+  const s = useSettings();
+  const fx = useFx();
+  const [name, setName] = useState(profile.name ?? '');
+  useEffect(() => setName(profile.name ?? ''), [profile.name]);
+  const saveName = () => {
+    const r = validateName(name);
+    if (r.ok) profile.setName(name.trim());
+    else setName(profile.name ?? '');
+  };
+  const tg = (key: 'sound' | 'vibration', label: string, sub: string) => {
+    const on = s[key];
+    return {
+      label,
+      sub,
+      on: on ? 'true' : 'false',
+      isSound: key === 'sound',
+      isVibe: key === 'vibration',
+      bg: on ? '#2BB463' : '#D6D6DE',
+      x: on ? 'translateX(20px)' : 'translateX(0)',
+      flip: () => {
+        s.set({ [key]: !on });
+        if (key === 'vibration' && !on) navigator.vibrate?.(10);
+      },
+    };
+  };
+  const sizes = ['Default', 'Large', 'Larger'].map((label, i) => ({
+    label,
+    on: s.textScale === i ? 'true' : 'false',
+    fs: 13 + i * 1.5 + 'px',
+    bg: s.textScale === i ? '#1B1830' : 'transparent',
+    fg: s.textScale === i ? '#FFFFFF' : '#6B6785',
+    pick: () => s.set({ textScale: i as TextScale }),
+  }));
+  const av = profile.avatar;
+  const avs: Record<string, unknown> = { avName: AVATAR_NAMES[av] };
+  AVATAR_NAMES.forEach((_, i) => {
+    avs['is' + i] = av === i;
+    avs['on' + i] = av === i ? 'true' : 'false';
+    avs['b' + i] = av === i ? '#B7ACFA' : '#EAEAEE';
+    avs['r' + i] = av === i ? '0 0 0 3px #EEEAFE' : 'none';
+    avs['pick' + i] = () => {
+      setAvatar(i);
+      fx('buzz-tap');
+    };
+  });
+  return (
+    <SettingsView
+      v={{
+        name,
+        onName: (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value.slice(0, 20)),
+        saveName,
+        soundOn: s.sound,
+        toggles: [tg('sound', 'Sound', 'Taps, wins and hints'), tg('vibration', 'Vibration', 'A little buzz on every move')],
+        sizes,
+        ...avs,
+      }}
+    />
+  );
+}

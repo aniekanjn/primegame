@@ -1,0 +1,25 @@
+.s-Home svg{overflow:visible}
+@keyframes Home-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes Home-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-Home .shakeA{animation:Home-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Home .shakeB{animation:Home-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Home{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-Home a{color:#1B1830;text-decoration:none}
+.s-Home a:hover{color:#1B1830}
+.s-Home .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-Home .press:active{transform:scale(.97)}
+@keyframes Home-rise{from{opacity:0;transform:translateY(12px)}}
+.s-Home .rise{animation:Home-rise 380ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Home-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Home .blink{transform-box:fill-box;transform-origin:center;animation:Home-blink 4s infinite}
+@keyframes Home-bob{50%{transform:translateY(-5px)}}
+.s-Home .bob{animation:Home-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Home-wave{50%{transform:rotate(-22deg)}}
+.s-Home .wave{transform-box:fill-box;transform-origin:100% 100%;animation:Home-wave 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Home-pulse{0%{box-shadow:0 0 0 0 rgba(140,125,235,.55)}100%{box-shadow:0 0 0 8px rgba(140,125,235,0)}}
+.s-Home .pulse{animation:Home-pulse 1.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes Home-zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+.s-Home .zz{animation:Home-zz 2.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes Home-draw{from{stroke-dashoffset:1}}
+.s-Home .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:Home-draw 900ms 400ms cubic-bezier(.65,0,.35,1) both}
+@media (prefers-reduced-motion: reduce){.s-Home *, .s-Home{animation:none!important;transition:none!important}}

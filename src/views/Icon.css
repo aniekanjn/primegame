@@ -1,0 +1,11 @@
+.s-Icon svg{overflow:visible}
+.s-Icon{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+@keyframes Icon-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Icon .blink{transform-box:fill-box;transform-origin:center;animation:Icon-blink 4s infinite}
+@keyframes Icon-wave{50%{transform:rotate(-26deg)}}
+.s-Icon .wave{transform-box:fill-box;transform-origin:100% 100%;animation:Icon-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Icon-twinkle{50%{transform:scale(.55) rotate(45deg)}}
+.s-Icon .twinkle{transform-box:fill-box;transform-origin:center;animation:Icon-twinkle 2.2s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Icon-hop{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-8px)}90%{transform:translateY(0)}}
+.s-Icon .hop{animation:Icon-hop 3s cubic-bezier(.34,1.4,.64,1) infinite}
+@media (prefers-reduced-motion: reduce){.s-Icon *, .s-Icon{animation:none!important;transition:none!important}}

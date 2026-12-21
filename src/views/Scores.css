@@ -1,0 +1,21 @@
+.s-Scores svg{overflow:visible}
+@keyframes Scores-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes Scores-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-Scores .shakeA{animation:Scores-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Scores .shakeB{animation:Scores-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Scores{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-Scores a{color:#1B1830;text-decoration:none}
+.s-Scores a:hover{color:#1B1830}
+@keyframes Scores-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Scores .blink{transform-box:fill-box;transform-origin:center;animation:Scores-blink 4s infinite}
+@keyframes Scores-cheer{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
+.s-Scores .cheer{transform-box:fill-box;transform-origin:100% 100%;animation:Scores-cheer 1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Scores-cheer2{0%,100%{transform:rotate(0)}50%{transform:rotate(16deg)}}
+.s-Scores .cheer2{transform-box:fill-box;transform-origin:0% 100%;animation:Scores-cheer2 1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Scores-grow{from{transform:scaleY(.2);opacity:.3}}
+.s-Scores .tick{transform-origin:bottom;animation:Scores-grow 400ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Scores-drop{from{opacity:0;transform:translateY(-24px) rotate(-12deg) scale(1.1)}}
+.s-Scores .drop{animation:Scores-drop 460ms cubic-bezier(.34,1.3,.64,1) both}
+@keyframes Scores-rise{from{opacity:0;transform:translateY(10px)}}
+.s-Scores .rise{animation:Scores-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion: reduce){.s-Scores *, .s-Scores{animation:none!important;transition:none!important}}

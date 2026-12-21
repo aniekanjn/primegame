@@ -1,0 +1,43 @@
+.s-XOnline svg{overflow:visible}
+.s-XOnline{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-XOnline a{color:#1B1830;text-decoration:none}
+.s-XOnline a:hover{color:#1B1830}
+.s-XOnline button{font-family:inherit;cursor:pointer}
+.s-XOnline .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-XOnline .press:active{transform:scale(.97)}
+@keyframes XOnline-rise{from{opacity:0;transform:translateY(10px)}}
+.s-XOnline .rise{animation:XOnline-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XOnline-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-XOnline .blink{transform-box:fill-box;transform-origin:center;animation:XOnline-blink 4s infinite}
+@keyframes XOnline-bob{50%{transform:translateY(-6px)}}
+.s-XOnline .bob{animation:XOnline-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XOnline-wave{50%{transform:rotate(-24deg)}}
+.s-XOnline .wave{transform-box:fill-box;transform-origin:100% 100%;animation:XOnline-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XOnline-wave2{50%{transform:rotate(24deg)}}
+.s-XOnline .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:XOnline-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XOnline-draw{from{stroke-dashoffset:1}}
+.s-XOnline .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:XOnline-draw 260ms cubic-bezier(.65,0,.35,1) both}
+@keyframes XOnline-strike{from{stroke-dashoffset:1}}
+.s-XOnline .strike{stroke-dasharray:1;stroke-dashoffset:0;animation:XOnline-strike 420ms 250ms cubic-bezier(.65,0,.35,1) both}
+@keyframes XOnline-hot{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.05)}}
+.s-XOnline .hotcell{animation:XOnline-hot 700ms 500ms cubic-bezier(.34,1.4,.64,1) 2 both}
+@keyframes XOnline-sheet{from{transform:translateY(100%)}}
+.s-XOnline .sheet{animation:XOnline-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XOnline-fade{from{opacity:0}}
+.s-XOnline .fade{animation:XOnline-fade 240ms ease-out both}
+@keyframes XOnline-pop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-XOnline .pop{animation:XOnline-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XOnline-dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-8px) rotate(-4deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-8px) rotate(4deg)}}
+.s-XOnline .dance{animation:XOnline-dance 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XOnline-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.s-XOnline .dot{animation:XOnline-dot 1.1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XOnline-scan{0%,15%{transform:translateX(-3px)}35%,60%{transform:translateX(3px)}80%,100%{transform:translateX(-3px)}}
+.s-XOnline .scan{animation:XOnline-scan 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XOnline-peek{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.s-XOnline .peek{animation:XOnline-peek 2.8s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XOnline-stamp{from{opacity:0;transform:scale(1.15) rotate(-4deg)}}
+.s-XOnline .stamp{animation:XOnline-stamp 420ms cubic-bezier(.34,1.3,.64,1) both}
+@keyframes XOnline-flip{from{opacity:0;transform:translateY(-10px) rotateX(70deg)}}
+.s-XOnline .flip{animation:XOnline-flip 320ms cubic-bezier(.22,1,.36,1) both}
+.s-XOnline input:focus{outline:none;border-color:#B7ACFA;box-shadow:0 0 0 4px #EEEAFE}
+@media (prefers-reduced-motion: reduce){.s-XOnline *, .s-XOnline{animation:none!important;transition:none!important}}

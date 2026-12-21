@@ -1,0 +1,46 @@
+.s-XLose svg{overflow:visible}
+.s-XLose{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-XLose a{color:#1B1830;text-decoration:none}
+.s-XLose a:hover{color:#1B1830}
+.s-XLose button{font-family:inherit;cursor:pointer}
+.s-XLose .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-XLose .press:active{transform:scale(.97)}
+@keyframes XLose-rise{from{opacity:0;transform:translateY(10px)}}
+.s-XLose .rise{animation:XLose-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XLose-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-XLose .blink{transform-box:fill-box;transform-origin:center;animation:XLose-blink 4s infinite}
+@keyframes XLose-bob{50%{transform:translateY(-6px)}}
+.s-XLose .bob{animation:XLose-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLose-wave{50%{transform:rotate(-24deg)}}
+.s-XLose .wave{transform-box:fill-box;transform-origin:100% 100%;animation:XLose-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLose-wave2{50%{transform:rotate(24deg)}}
+.s-XLose .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:XLose-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLose-draw{from{stroke-dashoffset:1}}
+.s-XLose .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:XLose-draw 260ms cubic-bezier(.65,0,.35,1) both}
+@keyframes XLose-strike{from{stroke-dashoffset:1}}
+.s-XLose .strike{stroke-dasharray:1;stroke-dashoffset:0;animation:XLose-strike 420ms 250ms cubic-bezier(.65,0,.35,1) both}
+@keyframes XLose-hot{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.05)}}
+.s-XLose .hotcell{animation:XLose-hot 700ms 500ms cubic-bezier(.34,1.4,.64,1) 2 both}
+@keyframes XLose-sheet{from{transform:translateY(100%)}}
+.s-XLose .sheet{animation:XLose-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XLose-fade{from{opacity:0}}
+.s-XLose .fade{animation:XLose-fade 240ms ease-out both}
+@keyframes XLose-pop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-XLose .pop{animation:XLose-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XLose-dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-8px) rotate(-4deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-8px) rotate(4deg)}}
+.s-XLose .dance{animation:XLose-dance 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLose-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.s-XLose .dot{animation:XLose-dot 1.1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLose-scan{0%,15%{transform:translateX(-3px)}35%,60%{transform:translateX(3px)}80%,100%{transform:translateX(-3px)}}
+.s-XLose .scan{animation:XLose-scan 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLose-conf{0%{transform:translateY(-30px) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(560px) rotate(var(--r));opacity:0}}
+.s-XLose .conf{position:absolute;top:0;animation:XLose-conf 3s linear infinite both}
+@keyframes XLose-hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) scale(1.03,.97)}50%{transform:translateY(0) scale(1.05,.95)}}
+.s-XLose .hop{animation:XLose-hop 1.5s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes XLose-gloat{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.s-XLose .gloat{animation:XLose-gloat 1.2s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLose-shrug{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-5px)}}
+.s-XLose .shrug{animation:XLose-shrug 2.2s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes XLose-badge{0%,40%{transform:scale(0)}75%{transform:scale(1.2)}100%{transform:scale(1)}}
+.s-XLose .badge{animation:XLose-badge 600ms 500ms cubic-bezier(.34,1.4,.64,1) both}
+@media (prefers-reduced-motion: reduce){.s-XLose *, .s-XLose{animation:none!important;transition:none!important}}

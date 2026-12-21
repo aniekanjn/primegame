@@ -1,8 +1,9 @@
-# Prime Games: all your games in one box
+# Prime Games: small games, big little wins
 
-An installable phone app (PWA) that holds all our games. It installs as **Prime Games** (the
-waving mascot icon); inside, the app calls itself **Prime**. Players type their first name once,
-then pick a game. Every game shares the same name, settings, scores page and room codes.
+An installable phone app (PWA) that holds all our games. It installs as **Prime Games** (Pip, the
+lavender character, on a dark tile); inside, the app calls itself **Prime**. Players type their
+first name once, then pick a game. Every game shares the same name, avatar, settings, scores and
+room codes.
 
 Games today:
 - **Guessing**: guess the secret number (formerly the stand-alone "Prime" app).
@@ -20,22 +21,25 @@ Every push to `main` runs the tests, builds the app and publishes it with GitHub
 
 ## How it is built
 ```
-src/app/        the hub: router, screens (Welcome, Games, Scores, Settings, Friends),
-                shell (Sheet, Toggle, CodeInput, TabBar…), store (playbox:v1), online (rooms API)
-src/games/      registry.ts (the list of games), types.ts, and one folder per game
+src/views/      every screen of the design, ported from the design's .dc.html files
+                (markup, styles and keyframes as drawn; the screens feed them data)
+src/screens/    what each screen does: app.tsx (Loading, Welcome, Name, Home, Scores, Settings),
+                online.tsx (Play with a friend), guessing.tsx, xo.tsx
+src/ui/         page frame (scales the 390-wide design to the phone), links, avatars
+src/app/        router, store (playbox:v1: name, avatar, settings, scores, stamps), online rooms API
+src/games/      game rules and tests (guessing/logic.ts, xo/logic.ts, ai.ts, match.ts), registry
 supabase/       schema.sql: the shared rooms table and each game's server rules
 ```
-A game may import from `src/app`, never from another game. The app only knows games through
-`src/games/registry.ts`.
+Settings › Text size scales all text (1, 1.13, 1.27). The Animations switch and the phone's Reduce
+Motion setting stop every animation.
 
 ## Adding a game
-1. Create `src/games/<id>/` with its screens, logic and tests (default export = its routes).
+1. Port its design screens into `src/views/`, add its rules under `src/games/<id>/` and its
+   screens in `src/screens/<id>.tsx`, then add the routes in `src/app/App.tsx`.
 2. Add its id to `GameId` in `src/games/types.ts` and one entry to `src/games/registry.ts`.
 3. Call `recordResult(id, 'win' | 'lose' | 'draw')` when a round ends.
 4. Online play: add `<id>_*` functions to `supabase/schema.sql`, add the id to `hub_game_known`
    and one line to each `case` in the `hub_*` functions, then run the file in Supabase.
-
-It then appears on Games, Scores, Settings and Friends by itself, with a "New game" note.
 
 ## Play with a friend
 Runs on a free Supabase project. Its connection details are in `.env.production` (public by

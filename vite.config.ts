@@ -28,29 +28,29 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['mascot/*.webp', 'icons/apple-touch-icon.png', 'icons/favicon-64.png'],
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-64.png'],
       manifest: {
         // Same id as the old Prime app, so phones that installed it get this update.
         id: './',
         // The name under the icon on the phone. Inside the app it is just "Prime".
         name: 'Prime Games',
         short_name: 'Prime Games',
-        description: 'All your games in one box. Play Guessing alone or with a friend, and more games are on the way.',
+        description: 'Small games, big little wins. Guess the number, beat a friend at XO, and more on the way.',
         start_url: './',
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#F9F9F9',
-        theme_color: '#0F766E',
+        background_color: '#FFFFFF',
+        theme_color: '#FFFFFF',
         categories: ['games', 'kids', 'education'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,webp,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         globIgnores: ['**/404.html'],
         navigateFallback: 'index.html',
         // never cache the online game server

@@ -1,0 +1,28 @@
+.s-GuessLose svg{overflow:visible}
+.s-GuessLose{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-GuessLose a{color:#1B1830;text-decoration:none}
+.s-GuessLose a:hover{color:#1B1830}
+.s-GuessLose button{font-family:inherit;cursor:pointer}
+.s-GuessLose .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-GuessLose .press:active{transform:scale(.97)}
+@keyframes GuessLose-rise{from{opacity:0;transform:translateY(10px)}}
+.s-GuessLose .rise{animation:GuessLose-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessLose-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-GuessLose .blink{transform-box:fill-box;transform-origin:center;animation:GuessLose-blink 4s infinite}
+@keyframes GuessLose-bob{50%{transform:translateY(-6px)}}
+.s-GuessLose .bob{animation:GuessLose-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessLose-wave{50%{transform:rotate(-24deg)}}
+.s-GuessLose .wave{transform-box:fill-box;transform-origin:100% 100%;animation:GuessLose-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessLose-wave2{50%{transform:rotate(24deg)}}
+.s-GuessLose .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:GuessLose-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessLose-droop{0%,100%{transform:translateY(0)}50%{transform:translateY(4px) scale(1.02,.98)}}
+.s-GuessLose .droop{transform-origin:50% 100%;animation:GuessLose-droop 3.2s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessLose-tear{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(18px);opacity:0}}
+.s-GuessLose .tear{transform-box:fill-box;animation:GuessLose-tear 2.2s 600ms cubic-bezier(.4,0,1,1) infinite}
+@keyframes GuessLose-num{from{opacity:0;transform:scale(.5)}60%{transform:scale(1.08)}}
+.s-GuessLose .num{transform-origin:center;animation:GuessLose-num 520ms 200ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes GuessLose-badge{0%,40%{transform:scale(0)}75%{transform:scale(1.25)}100%{transform:scale(1)}}
+.s-GuessLose .badge{animation:GuessLose-badge 700ms 300ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes GuessLose-draw{from{stroke-dashoffset:1}}
+.s-GuessLose .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:GuessLose-draw 600ms 650ms cubic-bezier(.65,0,.35,1) both}
+@media (prefers-reduced-motion: reduce){.s-GuessLose *, .s-GuessLose{animation:none!important;transition:none!important}}

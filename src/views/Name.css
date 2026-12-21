@@ -1,0 +1,25 @@
+.s-Name svg{overflow:visible}
+@keyframes Name-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes Name-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-Name .shakeA{animation:Name-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Name .shakeB{animation:Name-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Name{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-Name a{color:#1B1830;text-decoration:none}
+.s-Name a:hover{color:#1B1830}
+.s-Name .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-Name .press:active{transform:scale(.97)}
+@keyframes Name-rise{from{opacity:0;transform:translateY(10px)}}
+.s-Name .rise{animation:Name-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Name-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Name .blink{transform-box:fill-box;transform-origin:center;animation:Name-blink 4s infinite}
+@keyframes Name-bob{50%{transform:translateY(-6px)}}
+.s-Name .bob{animation:Name-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Name-wave{50%{transform:rotate(-24deg)}}
+.s-Name .wave{transform-box:fill-box;transform-origin:100% 100%;animation:Name-wave 1.2s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Name-wave2{50%{transform:rotate(24deg)}}
+.s-Name .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:Name-wave2 1.2s 200ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Name-popin{from{opacity:0;transform:scale(.7) rotate(-6deg)}}
+.s-Name .popin{transform-origin:0% 100%;animation:Name-popin 320ms 500ms cubic-bezier(.34,1.4,.64,1) both}
+.s-Name input:focus{outline:none}
+.s-Name .field:focus-within{border-color:#B7ACFA;box-shadow:0 0 0 4px #EEEAFE}
+@media (prefers-reduced-motion: reduce){.s-Name *, .s-Name{animation:none!important;transition:none!important}}

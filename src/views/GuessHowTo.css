@@ -1,0 +1,26 @@
+.s-GuessHowTo svg{overflow:visible}
+.s-GuessHowTo{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-GuessHowTo a{color:#1B1830;text-decoration:none}
+.s-GuessHowTo a:hover{color:#1B1830}
+.s-GuessHowTo button{font-family:inherit;cursor:pointer}
+.s-GuessHowTo .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-GuessHowTo .press:active{transform:scale(.97)}
+@keyframes GuessHowTo-rise{from{opacity:0;transform:translateY(10px)}}
+.s-GuessHowTo .rise{animation:GuessHowTo-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessHowTo-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-GuessHowTo .blink{transform-box:fill-box;transform-origin:center;animation:GuessHowTo-blink 4s infinite}
+@keyframes GuessHowTo-bob{50%{transform:translateY(-6px)}}
+.s-GuessHowTo .bob{animation:GuessHowTo-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessHowTo-wave{50%{transform:rotate(-24deg)}}
+.s-GuessHowTo .wave{transform-box:fill-box;transform-origin:100% 100%;animation:GuessHowTo-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessHowTo-wave2{50%{transform:rotate(24deg)}}
+.s-GuessHowTo .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:GuessHowTo-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessHowTo-lookud{0%,40%{transform:translateY(-6px)}50%,90%{transform:translateY(6px)}100%{transform:translateY(-6px)}}
+.s-GuessHowTo .lookud{animation:GuessHowTo-lookud 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessHowTo-popcheck{0%,60%{transform:scale(0)}75%{transform:scale(1.2)}85%,100%{transform:scale(1)}}
+.s-GuessHowTo .popcheck{animation:GuessHowTo-popcheck 1.2s 400ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes GuessHowTo-sheet{from{transform:translateY(100%)}}
+.s-GuessHowTo .sheet{animation:GuessHowTo-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessHowTo-fade{from{opacity:0}}
+.s-GuessHowTo .fade{animation:GuessHowTo-fade 240ms ease-out both}
+@media (prefers-reduced-motion: reduce){.s-GuessHowTo *, .s-GuessHowTo{animation:none!important;transition:none!important}}

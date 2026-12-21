@@ -1,0 +1,46 @@
+.s-XDraw svg{overflow:visible}
+.s-XDraw{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-XDraw a{color:#1B1830;text-decoration:none}
+.s-XDraw a:hover{color:#1B1830}
+.s-XDraw button{font-family:inherit;cursor:pointer}
+.s-XDraw .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-XDraw .press:active{transform:scale(.97)}
+@keyframes XDraw-rise{from{opacity:0;transform:translateY(10px)}}
+.s-XDraw .rise{animation:XDraw-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XDraw-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-XDraw .blink{transform-box:fill-box;transform-origin:center;animation:XDraw-blink 4s infinite}
+@keyframes XDraw-bob{50%{transform:translateY(-6px)}}
+.s-XDraw .bob{animation:XDraw-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XDraw-wave{50%{transform:rotate(-24deg)}}
+.s-XDraw .wave{transform-box:fill-box;transform-origin:100% 100%;animation:XDraw-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XDraw-wave2{50%{transform:rotate(24deg)}}
+.s-XDraw .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:XDraw-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XDraw-draw{from{stroke-dashoffset:1}}
+.s-XDraw .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:XDraw-draw 260ms cubic-bezier(.65,0,.35,1) both}
+@keyframes XDraw-strike{from{stroke-dashoffset:1}}
+.s-XDraw .strike{stroke-dasharray:1;stroke-dashoffset:0;animation:XDraw-strike 420ms 250ms cubic-bezier(.65,0,.35,1) both}
+@keyframes XDraw-hot{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.05)}}
+.s-XDraw .hotcell{animation:XDraw-hot 700ms 500ms cubic-bezier(.34,1.4,.64,1) 2 both}
+@keyframes XDraw-sheet{from{transform:translateY(100%)}}
+.s-XDraw .sheet{animation:XDraw-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XDraw-fade{from{opacity:0}}
+.s-XDraw .fade{animation:XDraw-fade 240ms ease-out both}
+@keyframes XDraw-pop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-XDraw .pop{animation:XDraw-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XDraw-dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-8px) rotate(-4deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-8px) rotate(4deg)}}
+.s-XDraw .dance{animation:XDraw-dance 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XDraw-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.s-XDraw .dot{animation:XDraw-dot 1.1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XDraw-scan{0%,15%{transform:translateX(-3px)}35%,60%{transform:translateX(3px)}80%,100%{transform:translateX(-3px)}}
+.s-XDraw .scan{animation:XDraw-scan 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XDraw-conf{0%{transform:translateY(-30px) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(560px) rotate(var(--r));opacity:0}}
+.s-XDraw .conf{position:absolute;top:0;animation:XDraw-conf 3s linear infinite both}
+@keyframes XDraw-hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) scale(1.03,.97)}50%{transform:translateY(0) scale(1.05,.95)}}
+.s-XDraw .hop{animation:XDraw-hop 1.5s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes XDraw-gloat{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.s-XDraw .gloat{animation:XDraw-gloat 1.2s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XDraw-shrug{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-5px)}}
+.s-XDraw .shrug{animation:XDraw-shrug 2.2s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes XDraw-badge{0%,40%{transform:scale(0)}75%{transform:scale(1.2)}100%{transform:scale(1)}}
+.s-XDraw .badge{animation:XDraw-badge 600ms 500ms cubic-bezier(.34,1.4,.64,1) both}
+@media (prefers-reduced-motion: reduce){.s-XDraw *, .s-XDraw{animation:none!important;transition:none!important}}

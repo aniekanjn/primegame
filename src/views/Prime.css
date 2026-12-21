@@ -1,0 +1,23 @@
+.s-Prime svg{overflow:visible}
+@keyframes Prime-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes Prime-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-Prime .shakeA{animation:Prime-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Prime .shakeB{animation:Prime-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Prime{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-Prime a{color:#1B1830;text-decoration:none}
+.s-Prime a:hover{color:#1B1830}
+.s-Prime button{font-family:inherit;cursor:pointer}
+.s-Prime .press{transition:transform 120ms cubic-bezier(.22,1,.36,1),background-color 150ms}
+.s-Prime .press:active{transform:scale(.94)}
+.s-Prime .key:hover{background:#EEEAFE}
+@keyframes Prime-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Prime .blink{transform-box:fill-box;transform-origin:center;animation:Prime-blink 4s infinite}
+@keyframes Prime-bob{50%{transform:translateY(-4px)}}
+.s-Prime .bob{animation:Prime-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+.s-Prime .look{transition:transform 260ms cubic-bezier(.65,0,.35,1)}
+.s-Prime .tick{transition:background-color 300ms cubic-bezier(.65,0,.35,1)}
+@keyframes Prime-pop{from{opacity:0;transform:translateY(6px) scale(.94)}}
+.s-Prime .pop{animation:Prime-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Prime-spark{0%{opacity:0;transform:scale(.3)}50%{opacity:1}100%{opacity:0;transform:scale(1.2) rotate(40deg)}}
+.s-Prime .spark{transform-box:fill-box;transform-origin:center;animation:Prime-spark 1.2s cubic-bezier(.22,1,.36,1) infinite}
+@media (prefers-reduced-motion: reduce){.s-Prime *, .s-Prime{animation:none!important;transition:none!important}}

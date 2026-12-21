@@ -1,0 +1,20 @@
+.s-GuessStart svg{overflow:visible}
+.s-GuessStart{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-GuessStart a{color:#1B1830;text-decoration:none}
+.s-GuessStart a:hover{color:#1B1830}
+.s-GuessStart button{font-family:inherit;cursor:pointer}
+.s-GuessStart .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-GuessStart .press:active{transform:scale(.97)}
+@keyframes GuessStart-rise{from{opacity:0;transform:translateY(10px)}}
+.s-GuessStart .rise{animation:GuessStart-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessStart-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-GuessStart .blink{transform-box:fill-box;transform-origin:center;animation:GuessStart-blink 4s infinite}
+@keyframes GuessStart-bob{50%{transform:translateY(-6px)}}
+.s-GuessStart .bob{animation:GuessStart-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessStart-wave{50%{transform:rotate(-24deg)}}
+.s-GuessStart .wave{transform-box:fill-box;transform-origin:100% 100%;animation:GuessStart-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessStart-wave2{50%{transform:rotate(24deg)}}
+.s-GuessStart .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:GuessStart-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessStart-pop{from{opacity:0;transform:translateY(4px) scale(.96)}}
+.s-GuessStart .pop{animation:GuessStart-pop 220ms cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion: reduce){.s-GuessStart *, .s-GuessStart{animation:none!important;transition:none!important}}

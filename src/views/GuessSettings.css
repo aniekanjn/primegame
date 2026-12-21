@@ -1,0 +1,21 @@
+.s-GuessSettings svg{overflow:visible}
+.s-GuessSettings{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-GuessSettings a{color:#1B1830;text-decoration:none}
+.s-GuessSettings a:hover{color:#1B1830}
+.s-GuessSettings button{font-family:inherit;cursor:pointer}
+.s-GuessSettings .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-GuessSettings .press:active{transform:scale(.97)}
+@keyframes GuessSettings-rise{from{opacity:0;transform:translateY(10px)}}
+.s-GuessSettings .rise{animation:GuessSettings-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessSettings-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-GuessSettings .blink{transform-box:fill-box;transform-origin:center;animation:GuessSettings-blink 4s infinite}
+@keyframes GuessSettings-bob{50%{transform:translateY(-6px)}}
+.s-GuessSettings .bob{animation:GuessSettings-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessSettings-wave{50%{transform:rotate(-24deg)}}
+.s-GuessSettings .wave{transform-box:fill-box;transform-origin:100% 100%;animation:GuessSettings-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes GuessSettings-wave2{50%{transform:rotate(24deg)}}
+.s-GuessSettings .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:GuessSettings-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+.s-GuessSettings .knob{transition:transform 220ms cubic-bezier(.34,1.3,.64,1)}
+.s-GuessSettings .field:focus-within{border-color:#B7ACFA;box-shadow:0 0 0 4px #EEEAFE}
+.s-GuessSettings input:focus{outline:none}
+@media (prefers-reduced-motion: reduce){.s-GuessSettings *, .s-GuessSettings{animation:none!important;transition:none!important}}
