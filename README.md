@@ -8,6 +8,11 @@ room codes.
 Games today:
 - **Guessing**: guess the secret number (formerly the stand-alone "Prime" app).
 - **XO**: three in a row against the computer (Easy, Medium, Hard), a friend on the same phone, or a friend online.
+- **Walls**: race your piece to the far row, dropping walls to slow the other side. Against the
+  computer (Easy, Medium, Hard), a friend on the same phone, or a friend online. Board 5×5, 7×7 or 9×9.
+
+Home shows the games in a two-column grid. With an odd number of games the last space is a
+"More games coming" tile; with an even number it becomes a slim row under Play with a friend.
 
 Single player works with no internet. Players of the old Prime app keep their name and scores.
 
@@ -50,7 +55,7 @@ read another player's secret.
 
 Open `/founder` (for example https://aniekanjn.github.io/primegame/founder) and enter the
 founder passcode. It shows players, who is online now (app open in the last 2 minutes), games
-per day, Guessing vs XO, top players, the latest games, friend matches in progress and every
+per day, which games get played, top players, the latest games, friend matches in progress and every
 player. It refreshes every 20 seconds.
 
 How it works: `src/app/stats.ts` pings `stats_ping` when the app opens and every minute while it
@@ -64,6 +69,15 @@ Supabase → SQL Editor:
 ```sql
 update founder_auth set pass_hash = extensions.crypt('your new passcode', extensions.gen_salt('bf', 10)) where id = 1;
 ```
+
+### Telling everyone about a new game
+
+"More games coming" on Home has a **Notify me when it's here** button. Phones that say yes (and
+allow notifications) are saved in `push_subs`. When a new game is out, open the dashboard and use
+**Tell everyone**: the `notify-all` edge function (`supabase/functions/notify-all`) checks the
+passcode and sends one push to all of them. The private push key lives in the locked `push_keys`
+table, never in this repo. On iPhone, notifications only work once Prime Games is added to the
+Home Screen.
 
 ## Develop
 ```

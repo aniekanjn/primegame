@@ -1,5 +1,5 @@
 /** Add new game ids here. */
-export type GameId = 'guessing' | 'xo';
+export type GameId = 'guessing' | 'xo' | 'walls';
 
 export interface GameDefinition {
   id: GameId;

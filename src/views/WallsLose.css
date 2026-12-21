@@ -1,0 +1,56 @@
+.s-WallsLose svg{overflow:visible}
+.s-WallsLose{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-WallsLose a{color:#1B1830;text-decoration:none}
+.s-WallsLose a:hover{color:#1B1830}
+.s-WallsLose button{font-family:inherit;cursor:pointer}
+.s-WallsLose .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-WallsLose .press:active{transform:scale(.97)}
+@keyframes WallsLose-rise{from{opacity:0;transform:translateY(10px)}}
+.s-WallsLose .rise{animation:WallsLose-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsLose-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-WallsLose .blink{transform-box:fill-box;transform-origin:center;animation:WallsLose-blink 4s infinite}
+@keyframes WallsLose-bob{50%{transform:translateY(-6px)}}
+.s-WallsLose .bob{animation:WallsLose-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLose-wave{50%{transform:rotate(-24deg)}}
+.s-WallsLose .wave{transform-box:fill-box;transform-origin:100% 100%;animation:WallsLose-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLose-wave2{50%{transform:rotate(24deg)}}
+.s-WallsLose .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:WallsLose-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLose-draw{from{stroke-dashoffset:1}}
+.s-WallsLose .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:WallsLose-draw 260ms cubic-bezier(.65,0,.35,1) both}
+@keyframes WallsLose-strike{from{stroke-dashoffset:1}}
+.s-WallsLose .strike{stroke-dasharray:1;stroke-dashoffset:0;animation:WallsLose-strike 420ms 250ms cubic-bezier(.65,0,.35,1) both}
+@keyframes WallsLose-hot{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.05)}}
+.s-WallsLose .hotcell{animation:WallsLose-hot 700ms 500ms cubic-bezier(.34,1.4,.64,1) 2 both}
+@keyframes WallsLose-sheet{from{transform:translateY(100%)}}
+.s-WallsLose .sheet{animation:WallsLose-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsLose-fade{from{opacity:0}}
+.s-WallsLose .fade{animation:WallsLose-fade 240ms ease-out both}
+@keyframes WallsLose-pop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-WallsLose .pop{animation:WallsLose-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsLose-dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-8px) rotate(-4deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-8px) rotate(4deg)}}
+.s-WallsLose .dance{animation:WallsLose-dance 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLose-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.s-WallsLose .dot{animation:WallsLose-dot 1.1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLose-scan{0%,15%{transform:translateX(-3px)}35%,60%{transform:translateX(3px)}80%,100%{transform:translateX(-3px)}}
+.s-WallsLose .scan{animation:WallsLose-scan 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLose-conf{0%{transform:translateY(-30px) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(560px) rotate(var(--r));opacity:0}}
+.s-WallsLose .conf{position:absolute;top:0;animation:WallsLose-conf 3s linear infinite both}
+@keyframes WallsLose-hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) scale(1.03,.97)}50%{transform:translateY(0) scale(1.05,.95)}}
+.s-WallsLose .hop{animation:WallsLose-hop 1.5s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes WallsLose-gloat{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.s-WallsLose .gloat{animation:WallsLose-gloat 1.2s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLose-shrug{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-5px)}}
+.s-WallsLose .shrug{animation:WallsLose-shrug 2.2s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes WallsLose-badge{0%,40%{transform:scale(0)}75%{transform:scale(1.2)}100%{transform:scale(1)}}
+.s-WallsLose .badge{animation:WallsLose-badge 600ms 500ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes WallsLose-glow{0%,100%{transform:scale(.8);opacity:.55}50%{transform:scale(1.1);opacity:1}}
+.s-WallsLose .glow{animation:WallsLose-glow 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLose-drop{from{opacity:0;transform:translateY(-14px) scale(1.06)}}
+.s-WallsLose .drop{animation:WallsLose-drop 300ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes WallsLose-nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.s-WallsLose .nudge{animation:WallsLose-nudge 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLose-hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) scale(1.03,.97)}50%{transform:translateY(0) scale(1.05,.95)}}
+.s-WallsLose .hop{animation:WallsLose-hop 1.5s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes WallsLose-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.s-WallsLose .shake{animation:WallsLose-shake 260ms cubic-bezier(.65,0,.35,1) 2}
+@media (prefers-reduced-motion: reduce){.s-WallsLose *, .s-WallsLose{animation:none!important;transition:none!important}}

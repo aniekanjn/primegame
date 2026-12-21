@@ -365,18 +365,261 @@ language sql immutable set search_path = public, pg_catalog as $$
 $$;
 
 -- =====================================================================
+-- Walls: race your piece to the far row; on your turn move one square or drop a wall.
+-- Same rules as src/games/walls/logic.ts. The host is side a (lavender), starts on the
+-- bottom row and races to row 0; the guest is side b. Walls are [row, col, 'h'|'v'].
+-- state: { n, pos: {a: [r,c], b: [r,c]}, walls: [...], left: {a,b}, turns: {a,b},
+--          turn: 'a'|'b', first: 'a'|'b', won: 'a'|'b'|null, last: {side, kind}|null }
+-- =====================================================================
+
+create or replace function walls_size(p jsonb) returns int
+language sql immutable set search_path = public, pg_catalog as $$
+  select case when p ->> 'n' in ('5', '9') then (p ->> 'n')::int else 7 end
+$$;
+
+create or replace function walls_new(n int, first text) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select jsonb_build_object(
+    'n', n,
+    'pos', jsonb_build_object('a', jsonb_build_array(n - 1, n / 2), 'b', jsonb_build_array(0, n / 2)),
+    'walls', '[]'::jsonb,
+    'left', jsonb_build_object('a', case n when 5 then 4 when 9 then 10 else 6 end,
+                               'b', case n when 5 then 4 when 9 then 10 else 6 end),
+    'turns', jsonb_build_object('a', 0, 'b', 0),
+    'turn', first, 'first', first, 'won', null, 'last', null)
+$$;
+
+create or replace function walls_init(p_options jsonb) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select walls_new(walls_size(p_options), 'a')
+$$;
+
+-- A fresh board of the same size; who goes first stays as it is.
+create or replace function walls_start(p_state jsonb) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select walls_new(walls_size(p_state), case when p_state ->> 'first' = 'b' then 'b' else 'a' end)
+$$;
+
+-- Next round: the other player goes first.
+create or replace function walls_reset(p_state jsonb) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select walls_new(walls_size(p_state), case when p_state ->> 'first' = 'a' then 'b' else 'a' end)
+$$;
+
+-- The host can change the board size before the friend joins.
+create or replace function walls_set_options(p_state jsonb, p_options jsonb) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select case when p_options ? 'n' then walls_new(walls_size(p_options), coalesce(p_state ->> 'first', 'a')) else p_state end
+$$;
+
+create or replace function walls_side(p_role text) returns text
+language sql immutable set search_path = public, pg_catalog as $$
+  select case when p_role = 'host' then 'a' else 'b' end
+$$;
+
+create or replace function walls_keys(p_walls jsonb) returns text[]
+language sql immutable set search_path = public, pg_catalog as $$
+  select coalesce(array_agg((w ->> 0) || ',' || (w ->> 1) || ',' || (w ->> 2)), '{}')
+  from jsonb_array_elements(coalesce(p_walls, '[]'::jsonb)) w
+$$;
+
+-- Is the step from (r, c) by (dr, dc) blocked by a wall?
+create or replace function walls_blocked(ws text[], r int, c int, dr int, dc int) returns boolean
+language sql immutable set search_path = public, pg_catalog as $$
+  select case
+    when dr = 1 then (r || ',' || c || ',h') = any(ws) or (r || ',' || (c - 1) || ',h') = any(ws)
+    when dr = -1 then ((r - 1) || ',' || c || ',h') = any(ws) or ((r - 1) || ',' || (c - 1) || ',h') = any(ws)
+    when dc = 1 then (r || ',' || c || ',v') = any(ws) or ((r - 1) || ',' || c || ',v') = any(ws)
+    else (r || ',' || (c - 1) || ',v') = any(ws) or ((r - 1) || ',' || (c - 1) || ',v') = any(ws)
+  end
+$$;
+
+-- Can a piece at (r0, c0) still reach row `goal`? (breadth-first search, ignores the other piece)
+create or replace function walls_can_reach(n int, ws text[], r0 int, c0 int, goal int) returns boolean
+language plpgsql immutable set search_path = public, pg_catalog as $$
+declare
+  seen boolean[] := array_fill(false, array[n * n]);
+  q int[] := array[r0 * n + c0];
+  h int := 1;
+  cur int; r int; c int; nr int; nc int; k int; d int;
+  drs int[] := array[1, -1, 0, 0];
+  dcs int[] := array[0, 0, 1, -1];
+begin
+  if r0 = goal then return true; end if;
+  seen[r0 * n + c0 + 1] := true;
+  while h <= array_length(q, 1) loop
+    cur := q[h];
+    h := h + 1;
+    r := cur / n;
+    c := cur % n;
+    for d in 1..4 loop
+      nr := r + drs[d];
+      nc := c + dcs[d];
+      continue when nr < 0 or nc < 0 or nr >= n or nc >= n;
+      continue when walls_blocked(ws, r, c, drs[d], dcs[d]);
+      k := nr * n + nc;
+      continue when seen[k + 1];
+      if nr = goal then return true; end if;
+      seen[k + 1] := true;
+      q := q || k;
+    end loop;
+  end loop;
+  return false;
+end $$;
+
+-- Can the piece at (mr, mc) move to (tr, tc)? One step, a hop over the other piece at
+-- (or, oc), or a diagonal hop when a wall or the edge is behind it.
+create or replace function walls_can_move(n int, ws text[], mr int, mc int, orr int, oc int, tr int, tc int)
+returns boolean language plpgsql immutable set search_path = public, pg_catalog as $$
+declare
+  d int; dr int; dc int; r int; c int; s int; sr int; sc int;
+  drs int[] := array[1, -1, 0, 0];
+  dcs int[] := array[0, 0, 1, -1];
+begin
+  if tr < 0 or tc < 0 or tr >= n or tc >= n then return false; end if;
+  for d in 1..4 loop
+    dr := drs[d];
+    dc := dcs[d];
+    r := mr + dr;
+    c := mc + dc;
+    continue when r < 0 or c < 0 or r >= n or c >= n or walls_blocked(ws, mr, mc, dr, dc);
+    if r = orr and c = oc then
+      if r + dr >= 0 and c + dc >= 0 and r + dr < n and c + dc < n and not walls_blocked(ws, r, c, dr, dc) then
+        if tr = r + dr and tc = c + dc then return true; end if;
+      else
+        for s in 1..2 loop
+          sr := case when dr <> 0 then 0 when s = 1 then 1 else -1 end;
+          sc := case when dr <> 0 then (case when s = 1 then 1 else -1 end) else 0 end;
+          if tr = r + sr and tc = c + sc and not walls_blocked(ws, r, c, sr, sc)
+             and not (tr = mr and tc = mc) then return true; end if;
+        end loop;
+      end if;
+    elsif tr = r and tc = c then
+      return true;
+    end if;
+  end loop;
+  return false;
+end $$;
+
+-- returns { state?, reply }   reply: { ok } | { ok: false, error: not_playing | not_your_turn | bad_move
+--                                              | no_walls | off_board | taken | overlap | closes }
+create or replace function walls_move(p_status text, p_state jsonb, p_role text, p_payload jsonb) returns jsonb
+language plpgsql immutable set search_path = public, pg_catalog as $$
+declare
+  me text := walls_side(p_role);
+  them text := case when walls_side(p_role) = 'a' then 'b' else 'a' end;
+  n int := walls_size(p_state);
+  ws text[] := walls_keys(p_state -> 'walls');
+  mr int := (p_state -> 'pos' -> me ->> 0)::int;
+  mc int := (p_state -> 'pos' -> me ->> 1)::int;
+  orr int := (p_state -> 'pos' -> them ->> 0)::int;
+  oc int := (p_state -> 'pos' -> them ->> 1)::int;
+  goal int := case when walls_side(p_role) = 'a' then 0 else walls_size(p_state) - 1 end;
+  r int; c int; o text; won boolean; nws text[];
+  st jsonb;
+  fail jsonb := jsonb_build_object('ok', false);
+begin
+  if p_status <> 'playing' or p_state ->> 'won' is not null then
+    return jsonb_build_object('reply', fail || '{"error":"not_playing"}');
+  end if;
+  if p_state ->> 'turn' <> me then
+    return jsonb_build_object('reply', fail || '{"error":"not_your_turn"}');
+  end if;
+  begin
+    if p_payload ->> 'kind' = 'move' then
+      r := (p_payload -> 'to' ->> 0)::int;
+      c := (p_payload -> 'to' ->> 1)::int;
+    else
+      r := (p_payload -> 'wall' ->> 0)::int;
+      c := (p_payload -> 'wall' ->> 1)::int;
+      o := p_payload -> 'wall' ->> 2;
+    end if;
+  exception when others then
+    r := null;
+  end;
+  if r is null or c is null then
+    return jsonb_build_object('reply', fail || '{"error":"bad_move"}');
+  end if;
+
+  if p_payload ->> 'kind' = 'move' then
+    if not walls_can_move(n, ws, mr, mc, orr, oc, r, c) then
+      return jsonb_build_object('reply', fail || '{"error":"bad_move"}');
+    end if;
+    won := r = goal;
+    st := p_state || jsonb_build_object(
+      'pos', jsonb_set(p_state -> 'pos', array[me], jsonb_build_array(r, c)),
+      'turns', jsonb_set(p_state -> 'turns', array[me], to_jsonb((p_state -> 'turns' ->> me)::int + 1)),
+      'turn', case when won then me else them end,
+      'won', case when won then to_jsonb(me) else 'null'::jsonb end,
+      'last', jsonb_build_object('side', me, 'kind', 'move'));
+    return jsonb_build_object('state', st, 'reply', jsonb_build_object('ok', true));
+  end if;
+
+  if p_payload ->> 'kind' <> 'wall' then
+    return jsonb_build_object('reply', fail || '{"error":"bad_move"}');
+  end if;
+  if (p_state -> 'left' ->> me)::int <= 0 then
+    return jsonb_build_object('reply', fail || '{"error":"no_walls"}');
+  end if;
+  if r < 0 or c < 0 or r > n - 2 or c > n - 2 or o is null or o not in ('h', 'v') then
+    return jsonb_build_object('reply', fail || '{"error":"off_board"}');
+  end if;
+  if (r || ',' || c || ',h') = any(ws) or (r || ',' || c || ',v') = any(ws) then
+    return jsonb_build_object('reply', fail || '{"error":"taken"}');
+  end if;
+  if (o = 'h' and ((r || ',' || (c - 1) || ',h') = any(ws) or (r || ',' || (c + 1) || ',h') = any(ws)))
+     or (o = 'v' and (((r - 1) || ',' || c || ',v') = any(ws) or ((r + 1) || ',' || c || ',v') = any(ws))) then
+    return jsonb_build_object('reply', fail || '{"error":"overlap"}');
+  end if;
+  nws := ws || (r || ',' || c || ',' || o);
+  if not walls_can_reach(n, nws, (p_state -> 'pos' -> 'a' ->> 0)::int, (p_state -> 'pos' -> 'a' ->> 1)::int, 0)
+     or not walls_can_reach(n, nws, (p_state -> 'pos' -> 'b' ->> 0)::int, (p_state -> 'pos' -> 'b' ->> 1)::int, n - 1) then
+    return jsonb_build_object('reply', fail || '{"error":"closes"}');
+  end if;
+  st := p_state || jsonb_build_object(
+    'walls', (p_state -> 'walls') || jsonb_build_array(jsonb_build_array(r, c, o)),
+    'left', jsonb_set(p_state -> 'left', array[me], to_jsonb((p_state -> 'left' ->> me)::int - 1)),
+    'turns', jsonb_set(p_state -> 'turns', array[me], to_jsonb((p_state -> 'turns' ->> me)::int + 1)),
+    'turn', them,
+    'last', jsonb_build_object('side', me, 'kind', 'wall'));
+  return jsonb_build_object('state', st, 'reply', jsonb_build_object('ok', true));
+end $$;
+
+-- host | guest once someone has made it across, else null.
+create or replace function walls_outcome(p_state jsonb) returns text
+language sql immutable set search_path = public, pg_catalog as $$
+  select case p_state ->> 'won' when 'a' then 'host' when 'b' then 'guest' end
+$$;
+
+-- Both players see everything (nothing is secret in Walls).
+create or replace function walls_view(p_status text, p_state jsonb, p_role text, p_has_guest boolean) returns jsonb
+language sql immutable set search_path = public, pg_catalog as $$
+  select jsonb_build_object(
+    'n', walls_size(p_state),
+    'pos', p_state -> 'pos',
+    'walls', coalesce(p_state -> 'walls', '[]'::jsonb),
+    'left', p_state -> 'left',
+    'turns', p_state -> 'turns',
+    'turn', p_state ->> 'turn',
+    'won', p_state ->> 'won',
+    'last', p_state -> 'last',
+    'my_side', walls_side(p_role),
+    'winner', case when p_status = 'finished' then p_state ->> 'winner' end)
+$$;
+
+-- =====================================================================
 -- Dispatch: one line per game in each CASE.
 -- =====================================================================
 
 create or replace function hub_game_known(p_game text) returns boolean
 language sql immutable set search_path = public, pg_catalog as $$
-  select p_game in ('guessing', 'xo')
+  select p_game in ('guessing', 'xo', 'walls')
 $$;
 
 -- Games that skip the lobby: the round starts as soon as the friend joins, and again on "Next round".
 create or replace function hub_auto_start(p_game text) returns boolean
 language sql immutable set search_path = public, pg_catalog as $$
-  select p_game in ('xo')
+  select p_game in ('xo', 'walls')
 $$;
 
 create or replace function hub_init(p_game text, p_options jsonb) returns jsonb
@@ -385,6 +628,7 @@ begin
   case p_game
     when 'guessing' then return guessing_init(p_options);
     when 'xo' then return xo_init(p_options);
+    when 'walls' then return walls_init(p_options);
   end case;
 end $$;
 
@@ -394,6 +638,7 @@ begin
   case p_game
     when 'guessing' then return guessing_start(p_state);
     when 'xo' then return xo_start(p_state);
+    when 'walls' then return walls_start(p_state);
   end case;
 end $$;
 
@@ -403,6 +648,7 @@ begin
   case p_game
     when 'guessing' then return guessing_reset(p_state);
     when 'xo' then return xo_reset(p_state);
+    when 'walls' then return walls_reset(p_state);
   end case;
 end $$;
 
@@ -412,6 +658,7 @@ begin
   case p_game
     when 'guessing' then return guessing_set_options(p_state, p_options);
     when 'xo' then return xo_set_options(p_state, p_options);
+    when 'walls' then return walls_set_options(p_state, p_options);
   end case;
 end $$;
 
@@ -421,6 +668,7 @@ begin
   case p_game
     when 'guessing' then return guessing_move(p_status, p_state, p_role, p_payload);
     when 'xo' then return xo_move(p_status, p_state, p_role, p_payload);
+    when 'walls' then return walls_move(p_status, p_state, p_role, p_payload);
   end case;
 end $$;
 
@@ -430,6 +678,7 @@ begin
   case p_game
     when 'guessing' then return guessing_outcome(p_state);
     when 'xo' then return xo_outcome(p_state);
+    when 'walls' then return walls_outcome(p_state);
   end case;
 end $$;
 
@@ -439,6 +688,7 @@ begin
   case p_game
     when 'guessing' then return guessing_view(p_status, p_state, p_role, p_has_guest);
     when 'xo' then return xo_view(p_status, p_state, p_role, p_has_guest);
+    when 'walls' then return walls_view(p_status, p_state, p_role, p_has_guest);
   end case;
 end $$;
 
@@ -696,7 +946,7 @@ language sql immutable set search_path = public, pg_catalog as $$
            'streak', least(greatest(coalesce((p -> g ->> 'streak')::int, 0), 0), 1000000))),
          '{}'::jsonb)
   from jsonb_object_keys(case when jsonb_typeof(p) = 'object' then p else '{}'::jsonb end) g
-  where g in ('guessing', 'xo') and jsonb_typeof(p -> g) = 'object'
+  where hub_game_known(g) and jsonb_typeof(p -> g) = 'object'
 $$;
 
 create or replace function stats_touch(p_player uuid, p_name text, p_avatar int)
@@ -784,8 +1034,10 @@ begin
 
   with p as (
     select pl.*,
-      coalesce((pl.lifetime -> 'guessing' ->> 'played')::int, 0) + coalesce((pl.lifetime -> 'xo' ->> 'played')::int, 0) as l_played,
-      coalesce((pl.lifetime -> 'guessing' ->> 'won')::int, 0) + coalesce((pl.lifetime -> 'xo' ->> 'won')::int, 0) as l_won,
+      coalesce((pl.lifetime -> 'guessing' ->> 'played')::int, 0) + coalesce((pl.lifetime -> 'xo' ->> 'played')::int, 0)
+        + coalesce((pl.lifetime -> 'walls' ->> 'played')::int, 0) as l_played,
+      coalesce((pl.lifetime -> 'guessing' ->> 'won')::int, 0) + coalesce((pl.lifetime -> 'xo' ->> 'won')::int, 0)
+        + coalesce((pl.lifetime -> 'walls' ->> 'won')::int, 0) as l_won,
       (select count(*) from plays x where x.player_id = pl.id) as t_played,
       (select count(*) from plays x where x.player_id = pl.id and x.result = 'win') as t_won,
       (select x.game_id from plays x where x.player_id = pl.id group by x.game_id order by count(*) desc limit 1) as fav
@@ -814,6 +1066,7 @@ begin
         'last_7d', count(*) filter (where (created_at at time zone tz)::date > today - 7),
         'guessing', count(*) filter (where game_id = 'guessing'),
         'xo', count(*) filter (where game_id = 'xo'),
+        'walls', count(*) filter (where game_id = 'walls'),
         'solo', count(*) filter (where mode = 'solo'),
         'computer', count(*) filter (where mode = 'computer'),
         'friend', count(*) filter (where mode = 'friend'),
@@ -823,12 +1076,14 @@ begin
         'plays', (select count(*) from plays x where (x.created_at at time zone tz)::date = days.day),
         'guessing', (select count(*) from plays x where x.game_id = 'guessing' and (x.created_at at time zone tz)::date = days.day),
         'xo', (select count(*) from plays x where x.game_id = 'xo' and (x.created_at at time zone tz)::date = days.day),
+        'walls', (select count(*) from plays x where x.game_id = 'walls' and (x.created_at at time zone tz)::date = days.day),
         'players', (select count(distinct x.player_id) from plays x where (x.created_at at time zone tz)::date = days.day),
         'new_players', (select count(*) from players y where (y.first_seen at time zone tz)::date = days.day))
         order by days.day) from days),
     'top', coalesce((select jsonb_agg(t) from (
         select name, avatar, played, won, fav, last_seen,
-               greatest(coalesce((lifetime -> 'guessing' ->> 'streak')::int, 0), coalesce((lifetime -> 'xo' ->> 'streak')::int, 0)) as streak
+               greatest(coalesce((lifetime -> 'guessing' ->> 'streak')::int, 0), coalesce((lifetime -> 'xo' ->> 'streak')::int, 0),
+                        coalesce((lifetime -> 'walls' ->> 'streak')::int, 0)) as streak
         from ranked where played > 0 order by played desc, won desc limit 10) t), '[]'::jsonb),
     'recent', coalesce((select jsonb_agg(t) from (
         select pl.name, pl.avatar, x.game_id, x.mode, x.result, x.level, x.tries, x.created_at
@@ -839,9 +1094,81 @@ begin
         order by updated_at desc limit 20) t), '[]'::jsonb),
     'all', coalesce((select jsonb_agg(t) from (
         select name, avatar, played, won, fav, first_seen, last_seen, sessions, installed
-        from ranked order by last_seen desc limit 300) t), '[]'::jsonb)
+        from ranked order by last_seen desc limit 300) t), '[]'::jsonb),
+    'push', (select jsonb_build_object('phones', count(*), 'last_sent', (select max(sent_at) from push_sends)) from push_subs)
   ) into res;
   return res;
+end $$;
+
+-- =====================================================================
+-- "Notify me when a new game is here": phones that said yes, for one push to
+-- everyone when a new game is released. The app only adds or removes its own
+-- subscription; the list is read by the notify-all edge function (service role)
+-- after it checks the founder passcode with founder_push_list.
+-- =====================================================================
+create table if not exists push_subs (
+  endpoint text primary key,
+  player_id uuid,
+  sub jsonb not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists push_sends (
+  id bigint generated always as identity primary key,
+  title text not null,
+  body text not null,
+  phones int not null,
+  sent_at timestamptz not null default now()
+);
+alter table push_subs enable row level security;
+alter table push_sends enable row level security;
+-- The private half of the push signing key (VAPID). Its public half is in src/app/notify.ts.
+-- Set once from the SQL editor:  insert into push_keys(id, public_key, private_key) values (1, '…', '…');
+create table if not exists push_keys (
+  id int primary key check (id = 1),
+  public_key text not null,
+  private_key text not null
+);
+alter table push_subs enable row level security;
+alter table push_keys enable row level security;
+revoke all on push_subs, push_sends, push_keys from anon, authenticated;
+
+create or replace function push_subscribe(p_player uuid, p_sub jsonb) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare e text := p_sub ->> 'endpoint';
+begin
+  if e is null or e !~ '^https://' or length(e) > 1000 or length(p_sub::text) > 4000
+     or (p_sub -> 'keys' ->> 'p256dh') is null or (p_sub -> 'keys' ->> 'auth') is null then
+    return false;
+  end if;
+  insert into push_subs(endpoint, player_id, sub)
+    values (e, p_player, jsonb_build_object('endpoint', e, 'keys', jsonb_build_object(
+      'p256dh', left(p_sub -> 'keys' ->> 'p256dh', 200), 'auth', left(p_sub -> 'keys' ->> 'auth', 100))))
+  on conflict (endpoint) do update set player_id = excluded.player_id, sub = excluded.sub;
+  return true;
+end $$;
+
+create or replace function push_unsubscribe(p_endpoint text) returns void
+language sql security definer set search_path = public as $$
+  delete from push_subs where endpoint = p_endpoint
+$$;
+
+-- For the notify-all edge function only: the subscriptions, if the passcode is right.
+create or replace function founder_push_list(p_pass text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c text := founder_check(p_pass);
+begin
+  if c <> 'ok' then return jsonb_build_object('error', c); end if;
+  return jsonb_build_object(
+    'subs', coalesce((select jsonb_agg(sub) from push_subs), '[]'::jsonb),
+    'vapid', (select jsonb_build_object('public', public_key, 'private', private_key) from push_keys where id = 1));
+end $$;
+
+-- For the notify-all edge function only: forget phones that said "gone", and log the send.
+create or replace function founder_push_done(p_title text, p_body text, p_sent int, p_gone text[]) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from push_subs where endpoint = any(coalesce(p_gone, '{}'));
+  insert into push_sends(title, body, phones) values (left(p_title, 100), left(p_body, 300), greatest(coalesce(p_sent, 0), 0));
 end $$;
 
 -- Only these are callable from the app (with the public "anon" key).
@@ -858,3 +1185,12 @@ grant execute on function stats_ping(uuid, text, int, text, boolean, jsonb) to a
 grant execute on function stats_play(uuid, text, int, text, text, text, text, int) to anon, authenticated;
 grant execute on function founder_stats(text, text) to anon, authenticated;
 grant execute on function founder_change_pass(text, text) to anon, authenticated;
+grant execute on function push_subscribe(uuid, jsonb) to anon, authenticated;
+grant execute on function push_unsubscribe(text) to anon, authenticated;
+-- The edge function uses the service role.
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function founder_push_list(text) to service_role;
+    grant execute on function founder_push_done(text, text, int, text[]) to service_role;
+  end if;
+end $$;

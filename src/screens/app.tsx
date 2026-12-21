@@ -9,9 +9,11 @@ import { HomeView } from '../views/Home';
 import { ScoresView } from '../views/Scores';
 import { SettingsView } from '../views/Settings';
 import { AVATAR_NAMES } from '../ui/Avatar';
-import { getData, setAvatar, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
+import { STAMP_IDS, getData, setAvatar, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
 import { validateName } from '../app/validate';
 import { useFx } from '../app/feedback';
+import { setNotify, useNotifyOn } from '../app/notify';
+import { GAME_IDS } from '../games/registry';
 
 export function greeting(now = new Date()): string {
   const h = now.getHours();
@@ -66,9 +68,12 @@ export function NameScreen() {
   );
 }
 
-/** 3 · Home */
+/** 3 · Home. Game cards follow the registry; an odd count leaves room for the "More games coming" tile. */
 export function Home() {
   const d = useData();
+  const fx = useFx();
+  const on = useNotifyOn();
+  const [open, setOpen] = useState(false);
   return (
     <HomeView
       v={{
@@ -76,6 +81,25 @@ export function Home() {
         name: d.profile.name ?? '',
         avatar: d.profile.avatar,
         last: d.lastPlayedGameId,
+        games: GAME_IDS,
+        showSoon: open,
+        soonLine: on ? 'You’ll get a ping' : 'Tap to get a heads-up',
+        awakeOp: on ? 1 : 0,
+        zzOpacity: on ? 0 : 1,
+        bell: !on,
+        tick: on,
+        sheetTitle: on ? 'You’re on the list!' : 'A new game is napping',
+        sheetText: on ? 'We’ll send you a notification the moment it wakes up.' : 'It’s almost ready. Want a heads-up the moment it wakes up?',
+        notifyLabel: on ? 'We’ll notify you' : 'Notify me when it’s here',
+        notifyBg: on ? '#E3F7EA' : '#1B1830',
+        notifyFg: on ? '#157A43' : '#FFFFFF',
+        closeLabel: on ? 'Done' : 'Maybe later',
+        openSoon: () => setOpen(true),
+        closeSoon: () => setOpen(false),
+        notify: () => {
+          fx('tap');
+          void setNotify(!on, d.profile.deviceId);
+        },
       }}
     />
   );
@@ -86,6 +110,7 @@ export function Scores() {
   const d = useData();
   const g = d.games.guessing?.scores;
   const x = d.games.xo?.scores;
+  const w = d.games.walls?.scores;
   let played = 0;
   let won = 0;
   for (const s of Object.values(d.games)) {
@@ -99,7 +124,7 @@ export function Scores() {
     bg: i < greens ? '#2BB463' : '#E2E2E8',
     d: i * 12 + 'ms',
   }));
-  const got = [d.stamps.includes('first-win'), d.stamps.includes('in-3-tries'), d.stamps.includes('xo-3-row')];
+  const got = STAMP_IDS.map((id) => d.stamps.includes(id));
   return (
     <ScoresView
       v={{
@@ -109,6 +134,8 @@ export function Scores() {
         gWon: g?.won ?? 0,
         xDraws: x?.draws ?? 0,
         xWon: x?.won ?? 0,
+        wBest: w?.best ?? '–',
+        wWon: w?.won ?? 0,
         got,
         gotCount: got.filter(Boolean).length,
       }}

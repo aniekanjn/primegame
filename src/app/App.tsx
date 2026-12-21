@@ -9,6 +9,7 @@ import { Home, NameScreen, Scores, Settings, Splash, Welcome } from '../screens/
 import { GuessOnline, Room, XoOnline } from '../screens/online';
 import { GuessLose, GuessOnlinePlay, GuessPlay, GuessSettings, GuessStart, GuessWin } from '../screens/guessing';
 import { XWho, XoGame, XoOnlinePlay, XoSettings } from '../screens/xo';
+import { WallsGame, WallsOnline, WallsOnlinePlay, WallsSettings, WallsStart } from '../screens/walls';
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
@@ -66,6 +67,11 @@ function Shell() {
       <Route path="/play/xo/settings" element={n(<XoSettings />)} />
       <Route path="/play/xo/online" element={n(<XoOnline />)} />
       <Route path="/play/xo/online/:code" element={n(<XoOnlinePlay />)} />
+      <Route path="/play/walls" element={n(<WallsStart />)} />
+      <Route path="/play/walls/game" element={n(<WallsGame />)} />
+      <Route path="/play/walls/settings" element={n(<WallsSettings />)} />
+      <Route path="/play/walls/online" element={n(<WallsOnline />)} />
+      <Route path="/play/walls/online/:code" element={n(<WallsOnlinePlay />)} />
       <Route path="/founder" element={<Founder />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

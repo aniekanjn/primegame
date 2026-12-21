@@ -1,0 +1,46 @@
+.s-WallsStart svg{overflow:visible}
+.s-WallsStart{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-WallsStart a{color:#1B1830;text-decoration:none}
+.s-WallsStart a:hover{color:#1B1830}
+.s-WallsStart button{font-family:inherit;cursor:pointer}
+.s-WallsStart .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-WallsStart .press:active{transform:scale(.97)}
+@keyframes WallsStart-rise{from{opacity:0;transform:translateY(10px)}}
+.s-WallsStart .rise{animation:WallsStart-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsStart-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-WallsStart .blink{transform-box:fill-box;transform-origin:center;animation:WallsStart-blink 4s infinite}
+@keyframes WallsStart-bob{50%{transform:translateY(-6px)}}
+.s-WallsStart .bob{animation:WallsStart-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsStart-wave{50%{transform:rotate(-24deg)}}
+.s-WallsStart .wave{transform-box:fill-box;transform-origin:100% 100%;animation:WallsStart-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsStart-wave2{50%{transform:rotate(24deg)}}
+.s-WallsStart .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:WallsStart-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsStart-draw{from{stroke-dashoffset:1}}
+.s-WallsStart .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:WallsStart-draw 260ms cubic-bezier(.65,0,.35,1) both}
+@keyframes WallsStart-strike{from{stroke-dashoffset:1}}
+.s-WallsStart .strike{stroke-dasharray:1;stroke-dashoffset:0;animation:WallsStart-strike 420ms 250ms cubic-bezier(.65,0,.35,1) both}
+@keyframes WallsStart-hot{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.05)}}
+.s-WallsStart .hotcell{animation:WallsStart-hot 700ms 500ms cubic-bezier(.34,1.4,.64,1) 2 both}
+@keyframes WallsStart-sheet{from{transform:translateY(100%)}}
+.s-WallsStart .sheet{animation:WallsStart-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsStart-fade{from{opacity:0}}
+.s-WallsStart .fade{animation:WallsStart-fade 240ms ease-out both}
+@keyframes WallsStart-pop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-WallsStart .pop{animation:WallsStart-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsStart-dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-8px) rotate(-4deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-8px) rotate(4deg)}}
+.s-WallsStart .dance{animation:WallsStart-dance 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsStart-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.s-WallsStart .dot{animation:WallsStart-dot 1.1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsStart-scan{0%,15%{transform:translateX(-3px)}35%,60%{transform:translateX(3px)}80%,100%{transform:translateX(-3px)}}
+.s-WallsStart .scan{animation:WallsStart-scan 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsStart-glow{0%,100%{transform:scale(.8);opacity:.55}50%{transform:scale(1.1);opacity:1}}
+.s-WallsStart .glow{animation:WallsStart-glow 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsStart-drop{from{opacity:0;transform:translateY(-14px) scale(1.06)}}
+.s-WallsStart .drop{animation:WallsStart-drop 300ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes WallsStart-nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.s-WallsStart .nudge{animation:WallsStart-nudge 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsStart-hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) scale(1.03,.97)}50%{transform:translateY(0) scale(1.05,.95)}}
+.s-WallsStart .hop{animation:WallsStart-hop 1.5s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes WallsStart-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.s-WallsStart .shake{animation:WallsStart-shake 260ms cubic-bezier(.65,0,.35,1) 2}
+@media (prefers-reduced-motion: reduce){.s-WallsStart *, .s-WallsStart{animation:none!important;transition:none!important}}

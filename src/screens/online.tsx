@@ -176,7 +176,7 @@ export function useJoin(ownCode: string | null, initial = '') {
   };
 }
 
-function common(code: string | null, text: string) {
+export function common(code: string | null, text: string) {
   const letters = code ? code.split('') : ['', '', '', ''];
   return { code: letters, codeLabel: code ? `Room code ${letters.join(' ')}` : 'Making a room code', status: text };
 }
@@ -186,10 +186,11 @@ export function Room() {
   const d = useData();
   const [params] = useSearchParams();
   const { code: joinCode } = useParams();
-  const start = findGame(params.get('game') ?? undefined)?.id ?? (d.lastPlayedGameId === 'xo' ? 'xo' : 'guessing');
+  const start = findGame(params.get('game') ?? undefined)?.id ?? findGame(d.lastPlayedGameId ?? undefined)?.id ?? 'guessing';
   const [game, setGame] = useState<string>(start);
   const level = (d.games.guessing?.settings.level as LevelId) ?? 'easy';
-  const host = useHostRoom(game, game === 'guessing' ? { level } : {});
+  const board = d.games.walls?.settings.board;
+  const host = useHostRoom(game, game === 'guessing' ? { level } : game === 'walls' ? { n: board === 5 || board === 9 ? board : 7 } : {});
   const share = useShare(host.code, findGame(game)?.name ?? '');
   const j = useJoin(host.code, joinCode);
   const auto = useRef(false);

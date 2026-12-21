@@ -53,6 +53,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         globIgnores: ['**/404.html'],
         navigateFallback: 'index.html',
+        // push notifications ("a new game just woke up")
+        importScripts: ['push-sw.js'],
         // never cache the online game server
         runtimeCaching: [],
       },

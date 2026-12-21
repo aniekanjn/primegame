@@ -28,7 +28,38 @@ export function RoomView({ v }: { v: any }) {
         <button onClick={() => v.pick("xo")} aria-pressed={v.game === "xo"} className="press" style={{height: "34px", padding: "0 18px", borderRadius: "999px", border: "0", background: v.game === "xo" ? "#1B1830" : "transparent", fontSize: 'calc(14px * var(--ts, 1))', fontWeight: v.game === "xo" ? "600" : "500", color: v.game === "xo" ? "#FFFFFF" : "#6B6785", transition: "background-color 180ms, color 180ms"}}>
           XO
         </button>
+        <button onClick={() => v.pick("walls")} aria-pressed={v.game === "walls"} className="press" style={{height: "34px", padding: "0 18px", borderRadius: "999px", border: "0", background: v.game === "walls" ? "#1B1830" : "transparent", fontSize: 'calc(14px * var(--ts, 1))', fontWeight: v.game === "walls" ? "600" : "500", color: v.game === "walls" ? "#FFFFFF" : "#6B6785", transition: "background-color 180ms, color 180ms"}}>
+          Walls
+        </button>
       </div>
+      {v.game === "walls" ? (
+      <div aria-hidden="true" style={{display: "flex", justifyContent: "center", gap: "90px", marginTop: "14px", marginBottom: "-8px", position: "relative", zIndex: "2"}}>
+        <div className="peek">
+          <svg width="62" height="62" viewBox="0 0 40 40" fill="none" stroke="#1B1830" strokeWidth="2.4">
+            <circle cx="20" cy="20" r="17" fill="#B7ACFA" />
+            <g className="blink">
+              <circle cx="14.5" cy="18" r="5.2" fill="#FFFFFF" />
+              <circle cx="25.5" cy="18" r="5.2" fill="#FFFFFF" />
+            </g>
+            <circle cx="15" cy="16.5" r="2.4" fill="#1B1830" stroke="none" />
+            <circle cx="26" cy="16.5" r="2.4" fill="#1B1830" stroke="none" />
+            <path d="M16 27 Q20 30.5 24 27" strokeWidth="2" />
+          </svg>
+        </div>
+        <div className="peek" style={{animationDelay: "600ms"}}>
+          <svg width="62" height="62" viewBox="0 0 40 40" fill="none" stroke="#1B1830" strokeWidth="2.4">
+            <circle cx="20" cy="20" r="17" fill="#1B1830" />
+            <g className="blink" style={{animationDelay: "2.1s"}}>
+              <circle cx="14.5" cy="18" r="5.2" fill="#FFFFFF" stroke="none" />
+              <circle cx="25.5" cy="18" r="5.2" fill="#FFFFFF" stroke="none" />
+            </g>
+            <circle cx="15" cy="19.5" r="2.4" fill="#1B1830" stroke="none" />
+            <circle cx="26" cy="19.5" r="2.4" fill="#1B1830" stroke="none" />
+            <path d="M16 27.5 Q20 30 24 27.5" stroke="#FFFFFF" strokeWidth="2" />
+          </svg>
+        </div>
+      </div>
+      ) : (
       <div aria-hidden="true" style={{display: "flex", justifyContent: "center", gap: "70px", marginTop: "14px", marginBottom: "-6px", position: "relative", zIndex: "2"}}>
         <div className="peek">
           <svg width="86" height="84" viewBox="0 6 120 118" fill="none" stroke="#1B1830" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
@@ -63,6 +94,7 @@ export function RoomView({ v }: { v: any }) {
           </svg>
         </div>
       </div>
+      )}
       <div className="stamp" style={{position: "relative", zIndex: "1", padding: "9px", background: "radial-gradient(circle at 6px 6px, #FFFFFF 4px, #B7ACFA 4.5px) 0 0 / 12px 12px", filter: "drop-shadow(0 8px 16px rgba(75,63,168,.14))"}}>
         <div style={{background: "#B7ACFA", padding: "14px 16px 12px", display: "flex", flexDirection: "column", gap: "12px"}}>
           <div style={{display: "flex", justifyContent: "space-between", fontSize: 'calc(11px * var(--ts, 1))', fontWeight: "600", letterSpacing: ".1em", textTransform: "uppercase", color: "#2E2670"}}>

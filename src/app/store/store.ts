@@ -11,8 +11,8 @@ export type Result = 'win' | 'lose' | 'draw';
 /** Text size: Default, Large, Larger. */
 export type TextScale = 0 | 1 | 2;
 export const TEXT_SCALES = [1, 1.13, 1.27];
-export type StampId = 'first-win' | 'in-3-tries' | 'xo-3-row';
-export const STAMP_IDS: StampId[] = ['first-win', 'in-3-tries', 'xo-3-row'];
+export type StampId = 'first-win' | 'in-3-tries' | 'xo-3-row' | 'walls-3-left';
+export const STAMP_IDS: StampId[] = ['first-win', 'in-3-tries', 'xo-3-row', 'walls-3-left'];
 
 export interface GameScores {
   played: number;
@@ -155,8 +155,14 @@ function latestPlayed(games: Record<string, GameData>): string | null {
   return best;
 }
 
-/** Records one finished round. extra.tries: Guessing tries used in a win. */
-export function applyResult(d: Data, gameId: string, result: Result, extra?: { best?: number }, now = new Date()): Data {
+/** best: lower is better (Guessing tries, Walls moves). wallsLeft: Walls walls unused in a win. */
+export interface ResultExtra {
+  best?: number;
+  wallsLeft?: number;
+}
+
+/** Records one finished round. */
+export function applyResult(d: Data, gameId: string, result: Result, extra?: ResultExtra, now = new Date()): Data {
   const g = gameData(d, gameId);
   const s = { ...g.scores };
   s.played += 1;
@@ -171,6 +177,7 @@ export function applyResult(d: Data, gameId: string, result: Result, extra?: { b
   if (result === 'win') stamps.add('first-win');
   if (result === 'win' && gameId === 'guessing' && extra?.best != null && extra.best <= 3) stamps.add('in-3-tries');
   if (result === 'win' && gameId === 'xo' && s.streak >= 3) stamps.add('xo-3-row');
+  if (result === 'win' && gameId === 'walls' && (extra?.wallsLeft ?? 0) >= 3) stamps.add('walls-3-left');
   return {
     ...d,
     streak,
@@ -365,7 +372,7 @@ export function useData(): Data {
 
 // ---------------------------------------------------------------- public API (brief §5)
 
-export function recordResult(gameId: string, result: Result, extra?: { best?: number }): void {
+export function recordResult(gameId: string, result: Result, extra?: ResultExtra): void {
   update((d) => applyResult(d, gameId, result, extra));
 }
 

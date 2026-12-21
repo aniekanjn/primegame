@@ -5,6 +5,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../ui/Avatar';
 import { NetError, onlineConfigured, rpc } from '../app/online/api';
+
+const FN_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '') + '/functions/v1/notify-all';
+const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 import './founder.css';
 
 // ------------------------------------------------------------------ data shapes
@@ -22,6 +25,7 @@ interface Day {
   plays: number;
   guessing: number;
   xo: number;
+  walls: number;
   players: number;
   new_players: number;
 }
@@ -63,23 +67,31 @@ interface Stats {
   server_now: string;
   players: { total: number; new_today: number; new_7d: number; active_today: number; active_7d: number; installed: number };
   online: Online[];
-  plays: { total: number; today: number; last_7d: number; guessing: number; xo: number; solo: number; computer: number; friend: number; phone: number };
+  plays: { total: number; today: number; last_7d: number; guessing: number; xo: number; walls: number; solo: number; computer: number; friend: number; phone: number };
   days: Day[];
   top: Top[];
   recent: Recent[];
   rooms: LiveRoom[];
   all: Player[];
+  push?: { phones: number; last_sent: string | null };
 }
 type Problem = 'wrong' | 'locked' | 'unset' | 'network' | 'off';
 
 // ------------------------------------------------------------------ helpers
 
 const PASS_KEY = 'pg:founder';
-const GAME_NAME: Record<string, string> = { guessing: 'Guessing', xo: 'XO' };
+const GAME_NAME: Record<string, string> = { guessing: 'Guessing', xo: 'XO', walls: 'Walls' };
 const LEVEL_NAME: Record<string, string> = { easy: 'Easy', medium: 'Normal', hard: 'Hard' };
 const XO_LEVEL: Record<string, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const C_GUESS = '#8C7DEB';
 const C_XO = '#4B3FA8';
+const C_WALLS = '#B87D00';
+/** The games in chart order, with their colours (checked for colour-blind separation and contrast). */
+const SERIES = [
+  { id: 'guessing', name: 'Guessing', color: C_GUESS },
+  { id: 'xo', name: 'XO', color: C_XO },
+  { id: 'walls', name: 'Walls', color: C_WALLS },
+] as const;
 
 const nf = new Intl.NumberFormat();
 const fmt = (n: number) => nf.format(n);
@@ -121,6 +133,12 @@ function playLine(r: Recent): string {
     if (r.mode === 'phone') return r.result === 'draw' ? 'XO on one phone: a draw' : 'XO on one phone: someone won';
     const vs = r.mode === 'computer' ? `the computer${r.level ? ` (${XO_LEVEL[r.level] ?? r.level})` : ''}` : 'a friend';
     return r.result === 'win' ? `XO: beat ${vs}` : r.result === 'lose' ? `XO: lost to ${vs}` : `XO: drew with ${vs}`;
+  }
+  if (r.game_id === 'walls') {
+    if (r.mode === 'phone') return 'Walls on one phone: someone made it across';
+    const vs = r.mode === 'computer' ? `the computer${r.level ? ` (${XO_LEVEL[r.level] ?? r.level})` : ''}` : 'a friend';
+    const moves = r.tries ? ` in ${r.tries} moves` : '';
+    return r.result === 'win' ? `Walls: beat ${vs}${moves}` : `Walls: lost to ${vs}`;
   }
   return r.game_id;
 }
@@ -335,6 +353,7 @@ function Dashboard({ s, now, fresh, busy, problem, pass, onRefresh, onLock, onPa
       <TopPlayers top={s.top} at={at} />
       <RecentGames recent={s.recent} at={at} />
       <AllPlayers all={s.all} at={at} />
+      <NotifyAll pass={pass} push={s.push} at={at} onSent={onRefresh} />
       <Account pass={pass} onLock={onLock} onPassChanged={onPassChanged} />
     </main>
   );
@@ -502,14 +521,12 @@ function DailyChart({ days }: { days: Day[] }) {
       </div>
       {stacked && (
         <div className="fd-legend" aria-hidden="true">
-          <span>
-            <i style={{ background: C_GUESS }} />
-            Guessing
-          </span>
-          <span>
-            <i style={{ background: C_XO }} />
-            XO
-          </span>
+          {SERIES.map((x) => (
+            <span key={x.id}>
+              <i style={{ background: x.color }} />
+              {x.name}
+            </span>
+          ))}
         </div>
       )}
       {table ? (
@@ -519,8 +536,11 @@ function DailyChart({ days }: { days: Day[] }) {
               <th scope="col">Day</th>
               {stacked ? (
                 <>
-                  <th scope="col">Guessing</th>
-                  <th scope="col">XO</th>
+                  {SERIES.map((x) => (
+                    <th key={x.id} scope="col">
+                      {x.name}
+                    </th>
+                  ))}
                   <th scope="col">All</th>
                 </>
               ) : (
@@ -534,8 +554,9 @@ function DailyChart({ days }: { days: Day[] }) {
                 <th scope="row">{longDay(d.day)}</th>
                 {stacked ? (
                   <>
-                    <td>{fmt(d.guessing)}</td>
-                    <td>{fmt(d.xo)}</td>
+                    {SERIES.map((x) => (
+                      <td key={x.id}>{fmt(d[x.id] ?? 0)}</td>
+                    ))}
                     <td>{fmt(d.plays)}</td>
                   </>
                 ) : (
@@ -561,14 +582,20 @@ function DailyChart({ days }: { days: Day[] }) {
               const cx = slot * i + slot / 2;
               const x = cx - bw / 2;
               const dim = hover !== null && hover !== i;
-              const g = stacked ? d.guessing : val(d);
-              const xo = stacked ? d.xo : 0;
-              const gh = H - y(g);
-              const xh = H - y(xo);
+              // stacked segments, bottom up, with a 2 px gap between them; only the top one is rounded
+              const parts = stacked
+                ? SERIES.map((sr) => ({ id: sr.id, v: d[sr.id] ?? 0, color: sr.color })).filter((p) => p.v > 0)
+                : [{ id: 'one', v: val(d), color: C_GUESS }].filter((p) => p.v > 0);
+              let top = H;
+              const segs = parts.map((p, k) => {
+                const hgt = H - y(p.v);
+                const yTop = top - hgt;
+                top = yTop - 2;
+                return <path key={p.id} d={bar(x, yTop, bw, hgt, k === parts.length - 1 ? 4 : 0)} fill={p.color} />;
+              });
               return (
                 <g key={d.day} opacity={dim ? 0.45 : 1}>
-                  {g > 0 && <path d={bar(x, H - gh, bw, gh, xo > 0 ? 0 : 4)} fill={C_GUESS} />}
-                  {xo > 0 && <path d={bar(x, H - gh - (g > 0 ? 2 : 0) - xh, bw, xh, 4)} fill={C_XO} />}
+                  {segs}
                   {(i % 2 === 1 || i === n - 1) && (
                     <text x={cx} y={H + 16} textAnchor="middle" className="fd-axis">
                       {i === n - 1 ? 'Today' : shortDay(d.day)}
@@ -597,14 +624,12 @@ function DailyChart({ days }: { days: Day[] }) {
               <b>{hover === n - 1 ? 'Today' : longDay(h.day)}</b>
               {stacked ? (
                 <>
-                  <span>
-                    <i style={{ background: C_GUESS }} />
-                    Guessing <em>{fmt(h.guessing)}</em>
-                  </span>
-                  <span>
-                    <i style={{ background: C_XO }} />
-                    XO <em>{fmt(h.xo)}</em>
-                  </span>
+                  {SERIES.map((x) => (
+                    <span key={x.id}>
+                      <i style={{ background: x.color }} />
+                      {x.name} <em>{fmt(h[x.id] ?? 0)}</em>
+                    </span>
+                  ))}
                 </>
               ) : (
                 <span>
@@ -625,13 +650,16 @@ function DailyChart({ days }: { days: Day[] }) {
 // --- which game, how
 
 function GameSplit({ s }: { s: Stats }) {
-  const all = s.plays.guessing + s.plays.xo;
-  const g = pct(s.plays.guessing, all);
+  const counts = SERIES.map((x) => ({ ...x, n: s.plays[x.id] ?? 0 }));
+  const all = counts.reduce((t, x) => t + x.n, 0);
+  // whole percentages that add up to 100
+  const shares = counts.map((x) => pct(x.n, all));
+  if (all) shares[shares.length - 1] = 100 - shares.slice(0, -1).reduce((t, v) => t + v, 0);
   const modes = [
     { l: 'Guessing alone', n: s.plays.solo },
-    { l: 'XO vs the computer', n: s.plays.computer },
+    { l: 'Against the computer', n: s.plays.computer },
     { l: 'With a friend online', n: s.plays.friend },
-    { l: 'XO on one phone', n: s.plays.phone },
+    { l: 'Two on one phone', n: s.plays.phone },
   ];
   const mMax = Math.max(1, ...modes.map((x) => x.n));
   return (
@@ -640,19 +668,16 @@ function GameSplit({ s }: { s: Stats }) {
         <Empty>No games counted yet. They show up here as soon as someone finishes one.</Empty>
       ) : (
         <>
-          <div className="fd-split" role="img" aria-label={`Guessing ${g}%, XO ${100 - g}%`}>
-            {s.plays.guessing > 0 && <span style={{ flex: s.plays.guessing, background: C_GUESS }} />}
-            {s.plays.xo > 0 && <span style={{ flex: s.plays.xo, background: C_XO }} />}
+          <div className="fd-split" role="img" aria-label={counts.map((x, i) => `${x.name} ${shares[i]}%`).join(', ')}>
+            {counts.map((x) => (x.n > 0 ? <span key={x.id} style={{ flex: x.n, background: x.color }} /> : null))}
           </div>
           <div className="fd-split-l" aria-hidden="true">
-            <span>
-              <i style={{ background: C_GUESS }} />
-              Guessing <b>{g}%</b> · {fmt(s.plays.guessing)}
-            </span>
-            <span>
-              <i style={{ background: C_XO }} />
-              XO <b>{100 - g}%</b> · {fmt(s.plays.xo)}
-            </span>
+            {counts.map((x, i) => (
+              <span key={x.id}>
+                <i style={{ background: x.color }} />
+                {x.name} <b>{shares[i]}%</b> · {fmt(x.n)}
+              </span>
+            ))}
           </div>
           <ul className="fd-modes">
             {modes.map((x) => (
@@ -788,6 +813,74 @@ function AllPlayers({ all, at }: { all: Player[]; at: number }) {
 }
 
 // --- passcode
+
+// --- tell everyone
+
+/** One push to every phone that tapped "Notify me" on Home (for a new game). */
+function NotifyAll({ pass, push, at, onSent }: { pass: string; push?: Stats['push']; at: number; onSent: () => void }) {
+  const [title, setTitle] = useState('A new game just woke up');
+  const [body, setBody] = useState('A new game just woke up in Prime: come play!');
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const phones = push?.phones ?? 0;
+  const send = async () => {
+    if (!armed) {
+      setArmed(true);
+      setMsg(null);
+      return;
+    }
+    setArmed(false);
+    setBusy(true);
+    try {
+      const res = await fetch(FN_URL, {
+        method: 'POST',
+        headers: { apikey: ANON ?? '', Authorization: `Bearer ${ANON ?? ''}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pass, title: title.trim(), body: body.trim() }),
+      });
+      const r = (await res.json()) as { ok?: boolean; sent?: number; error?: string };
+      if (r.ok) setMsg({ ok: true, t: `Sent to ${fmt(r.sent ?? 0)} ${r.sent === 1 ? 'phone' : 'phones'}.` });
+      else setMsg({ ok: false, t: r.error === 'locked' ? PROBLEM_TEXT.locked : r.error === 'not_set_up' ? 'Push isn’t set up on the server yet.' : 'Couldn’t send. Lock and open the dashboard again, then retry.' });
+      onSent();
+    } catch {
+      setMsg({ ok: false, t: PROBLEM_TEXT.network });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title="Tell everyone" id="fd-notify" note={`${fmt(phones)} ${phones === 1 ? 'phone' : 'phones'} said yes`}>
+      <p className="fd-fine">
+        Sends a notification to every phone that tapped “Notify me when it’s here” on Home. Use it when a new game is out.
+        {push?.last_sent ? ` Last sent ${ago(push.last_sent, at)}.` : ''}
+      </p>
+      <form
+        className="fd-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy && phones > 0 && title.trim() && body.trim()) void send();
+        }}
+      >
+        <label className="fd-label" htmlFor="fd-n-title">
+          Title
+        </label>
+        <input id="fd-n-title" className="fd-input" value={title} maxLength={60} onChange={(e) => (setTitle(e.target.value), setArmed(false))} />
+        <label className="fd-label" htmlFor="fd-n-body">
+          Message
+        </label>
+        <input id="fd-n-body" className="fd-input" value={body} maxLength={160} onChange={(e) => (setBody(e.target.value), setArmed(false))} />
+        <button className="fd-btn press" type="submit" disabled={busy || phones === 0 || !title.trim() || !body.trim()} style={{ opacity: busy || phones === 0 ? 0.4 : 1 }}>
+          {busy ? 'Sending…' : armed ? `Tap again to send to ${fmt(phones)}` : 'Notify everyone'}
+        </button>
+      </form>
+      {msg && (
+        <p className={msg.ok ? 'fd-okay' : 'fd-error'} role="status">
+          {msg.t}
+        </p>
+      )}
+    </Card>
+  );
+}
 
 function Account({ pass, onLock, onPassChanged }: { pass: string; onLock: () => void; onPassChanged: (p: string) => void }) {
   const [open, setOpen] = useState(false);

@@ -8,7 +8,7 @@ import './Scores.css'
 export function ScoresView({ v }: { v: any }) {
   return (
     <div style={{width: "390px", height: "var(--sh)", boxSizing: "border-box", background: "#FFFFFF", display: "flex", flexDirection: "column", overflow: "hidden"}} className="s-Scores">
-      <div style={{flex: "1", display: "flex", flexDirection: "column", gap: "18px", padding: "56px 20px 20px"}}>
+      <div className="scroll" style={{flex: "1", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "18px", padding: "56px 20px 20px"}}>
         <div style={{display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", textAlign: "center"}}>
           <h1 style={{margin: "0", fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(32px * var(--ts, 1))', lineHeight: "1.08", letterSpacing: "-0.03em"}}>
             Scores
@@ -119,16 +119,43 @@ export function ScoresView({ v }: { v: any }) {
               </div>
             </div>
           </div>
+          <div className="rise" style={{gridColumn: "1 / -1", animationDelay: "180ms", padding: "14px", borderRadius: "24px", border: "1.5px solid #EAEAEE", display: "flex", alignItems: "center", gap: "12px"}}>
+            <div style={{flex: "1", display: "flex", alignItems: "center", gap: "8px"}}>
+              <svg aria-hidden="true" width="34" height="26" viewBox="0 0 34 26" fill="none" stroke="#1B1830" strokeWidth="2.2" strokeLinejoin="round">
+                <rect x="1.5" y="1.5" width="31" height="23" rx="5" fill="#FFC94D" />
+                <path d="M1.5 13h31M12 1.5V13M22 13v11.5" />
+              </svg>
+              <span style={{fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(20px * var(--ts, 1))'}}>
+                Walls
+              </span>
+            </div>
+            <div style={{display: "flex", flexDirection: "column", minWidth: "84px"}}>
+              <span style={{fontSize: 'calc(12px * var(--ts, 1))', color: "#6B6785"}}>
+                Fewest moves
+              </span>
+              <span style={{font: "700 22px 'Bricolage Grotesque'"}}>
+                {v.wBest}
+              </span>
+            </div>
+            <div style={{display: "flex", flexDirection: "column", minWidth: "48px"}}>
+              <span style={{fontSize: 'calc(12px * var(--ts, 1))', color: "#6B6785"}}>
+                Won
+              </span>
+              <span style={{font: "700 22px 'Bricolage Grotesque'", color: "#157A43"}}>
+                {v.wWon}
+              </span>
+            </div>
+          </div>
         </div>
         <div style={{display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: "4px"}}>
           <span style={{fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(20px * var(--ts, 1))', letterSpacing: "-0.02em"}}>
             Your stamps
           </span>
           <span style={{fontFamily: "Caveat, cursive", fontWeight: "700", fontSize: 'calc(19px * var(--ts, 1))', color: "#4B3FA8"}}>
-            {v.gotCount} of 3 collected
+            {v.gotCount} of 4 collected
           </span>
         </div>
-        <div style={{display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px"}}>
+        <div style={{display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "10px"}}>
 {v.got[0] ? (
 <div className="drop" style={{animationDelay: "200ms", padding: "6px", background: "radial-gradient(circle at 5px 5px, #FFFFFF 3.2px, #B7ACFA 3.6px) 0 0 / 10px 10px", transform: "rotate(-3deg)"}}>
             <div style={{background: "#B7ACFA", height: "116px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: "10px 6px 8px", boxSizing: "border-box"}}>
@@ -200,6 +227,32 @@ export function ScoresView({ v }: { v: any }) {
               </svg>
               <span style={{fontSize: 'calc(10px * var(--ts, 1))', fontWeight: "700", letterSpacing: ".06em", textTransform: "uppercase", color: "#6B6785", textAlign: "center"}}>
                 3 XO wins in a row
+              </span>
+            </div>
+          </div>
+)}
+{v.got[3] ? (
+<div className="drop" style={{animationDelay: "560ms", padding: "6px", background: "radial-gradient(circle at 5px 5px, #FFFFFF 3.2px, #FFE9A8 3.6px) 0 0 / 10px 10px", transform: "rotate(3deg)"}}>
+            <div style={{background: "#FFE9A8", height: "116px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: "10px 4px 8px", boxSizing: "border-box"}}>
+              <svg aria-hidden="true" width="52" height="44" viewBox="0 0 52 44" fill="none" stroke="#1B1830" strokeWidth="2.4" strokeLinejoin="round">
+                <rect x="2" y="4" width="14" height="36" rx="4" fill="#FFC94D" />
+                <rect x="19" y="4" width="14" height="36" rx="4" fill="#FFC94D" />
+                <rect x="36" y="4" width="14" height="36" rx="4" fill="#FFC94D" />
+              </svg>
+              <span style={{fontSize: 'calc(10px * var(--ts, 1))', fontWeight: "700", letterSpacing: ".06em", textTransform: "uppercase", color: "#2E2670", textAlign: "center"}}>
+                Walls: win with 3 walls left
+              </span>
+            </div>
+          </div>
+) : (
+<div className="drop" style={{animationDelay: "560ms", padding: "6px", border: "2px dashed #CFC7FB", borderRadius: "6px", transform: "rotate(3deg)"}}>
+            <div style={{height: "112px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: "10px 4px 6px", boxSizing: "border-box"}}>
+              <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#8C7DEB" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{marginTop: "8px"}}>
+                <rect x="5" y="11" width="14" height="10" rx="3" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              </svg>
+              <span style={{fontSize: 'calc(10px * var(--ts, 1))', fontWeight: "700", letterSpacing: ".06em", textTransform: "uppercase", color: "#6B6785", textAlign: "center"}}>
+                Walls: win with 3 walls left
               </span>
             </div>
           </div>

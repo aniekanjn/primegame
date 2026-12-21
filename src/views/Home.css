@@ -8,6 +8,12 @@
 .s-Home a:hover{color:#1B1830}
 .s-Home .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
 .s-Home .press:active{transform:scale(.97)}
+@keyframes Home-sheet{from{transform:translateY(100%)}}
+.s-Home .sheet{animation:Home-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Home-fade{from{opacity:0}}
+.s-Home .fade{animation:Home-fade 240ms ease-out both}
+@keyframes Home-wave2{50%{transform:rotate(24deg)}}
+.s-Home .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:Home-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
 @keyframes Home-rise{from{opacity:0;transform:translateY(12px)}}
 .s-Home .rise{animation:Home-rise 380ms cubic-bezier(.22,1,.36,1) both}
 @keyframes Home-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}

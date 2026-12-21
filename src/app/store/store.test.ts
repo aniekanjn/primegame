@@ -77,6 +77,19 @@ describe('stamps, streaks and last played', () => {
     d = applyResult(d, 'xo', 'lose');
     expect(d.games.xo.scores.streak).toBe(0);
   });
+
+  it('Walls keeps the fewest moves and unlocks WIN WITH 3 WALLS LEFT', () => {
+    let d = base();
+    d = applyResult(d, 'walls', 'win', { best: 14, wallsLeft: 2 });
+    expect(d.stamps).toEqual(['first-win']);
+    d = applyResult(d, 'walls', 'lose');
+    d = applyResult(d, 'walls', 'win', { best: 11, wallsLeft: 3 });
+    d = applyResult(d, 'walls', 'win', { best: 20, wallsLeft: 6 });
+    expect(d.games.walls.scores).toMatchObject({ played: 4, won: 3, lost: 1, best: 11 });
+    expect(d.stamps).toEqual(['first-win', 'walls-3-left']);
+    // the stamp survives a reload
+    expect(parse(JSON.parse(JSON.stringify(d))).stamps).toContain('walls-3-left');
+  });
 });
 
 describe('moving old data (brief §11.5)', () => {

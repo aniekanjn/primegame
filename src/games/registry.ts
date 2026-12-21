@@ -4,6 +4,7 @@ import type { GameDefinition } from './types';
 export const GAMES: GameDefinition[] = [
   { id: 'guessing', name: 'Guessing', path: '/play/guessing' },
   { id: 'xo', name: 'XO', path: '/play/xo' },
+  { id: 'walls', name: 'Walls', path: '/play/walls' },
 ];
 
 export const GAME_IDS = GAMES.map((g) => g.id);

@@ -1,0 +1,39 @@
+.s-WallsSettings svg{overflow:visible}
+.s-WallsSettings{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-WallsSettings a{color:#1B1830;text-decoration:none}
+.s-WallsSettings a:hover{color:#1B1830}
+.s-WallsSettings button{font-family:inherit;cursor:pointer}
+.s-WallsSettings .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-WallsSettings .press:active{transform:scale(.97)}
+@keyframes WallsSettings-rise{from{opacity:0;transform:translateY(10px)}}
+.s-WallsSettings .rise{animation:WallsSettings-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsSettings-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-WallsSettings .blink{transform-box:fill-box;transform-origin:center;animation:WallsSettings-blink 4s infinite}
+@keyframes WallsSettings-bob{50%{transform:translateY(-6px)}}
+.s-WallsSettings .bob{animation:WallsSettings-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsSettings-wave{50%{transform:rotate(-24deg)}}
+.s-WallsSettings .wave{transform-box:fill-box;transform-origin:100% 100%;animation:WallsSettings-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsSettings-wave2{50%{transform:rotate(24deg)}}
+.s-WallsSettings .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:WallsSettings-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsSettings-draw{from{stroke-dashoffset:1}}
+.s-WallsSettings .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:WallsSettings-draw 260ms cubic-bezier(.65,0,.35,1) both}
+@keyframes WallsSettings-strike{from{stroke-dashoffset:1}}
+.s-WallsSettings .strike{stroke-dasharray:1;stroke-dashoffset:0;animation:WallsSettings-strike 420ms 250ms cubic-bezier(.65,0,.35,1) both}
+@keyframes WallsSettings-hot{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.05)}}
+.s-WallsSettings .hotcell{animation:WallsSettings-hot 700ms 500ms cubic-bezier(.34,1.4,.64,1) 2 both}
+@keyframes WallsSettings-sheet{from{transform:translateY(100%)}}
+.s-WallsSettings .sheet{animation:WallsSettings-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsSettings-fade{from{opacity:0}}
+.s-WallsSettings .fade{animation:WallsSettings-fade 240ms ease-out both}
+@keyframes WallsSettings-pop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-WallsSettings .pop{animation:WallsSettings-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsSettings-dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-8px) rotate(-4deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-8px) rotate(4deg)}}
+.s-WallsSettings .dance{animation:WallsSettings-dance 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsSettings-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.s-WallsSettings .dot{animation:WallsSettings-dot 1.1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsSettings-scan{0%,15%{transform:translateX(-3px)}35%,60%{transform:translateX(3px)}80%,100%{transform:translateX(-3px)}}
+.s-WallsSettings .scan{animation:WallsSettings-scan 2.4s cubic-bezier(.65,0,.35,1) infinite}
+.s-WallsSettings .knob{transition:transform 220ms cubic-bezier(.34,1.3,.64,1)}
+.s-WallsSettings .field:focus-within{border-color:#B7ACFA;box-shadow:0 0 0 4px #EEEAFE}
+.s-WallsSettings input:focus{outline:none}
+@media (prefers-reduced-motion: reduce){.s-WallsSettings *, .s-WallsSettings{animation:none!important;transition:none!important}}
