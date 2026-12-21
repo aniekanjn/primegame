@@ -701,6 +701,7 @@ const toGame = (v: WallsRoomView): Game => ({
 /** The online game. Each phone sees its own piece at the bottom (the guest's board is flipped). */
 export function WallsOnlinePlay() {
   const { code = '' } = useParams();
+  const { board } = useWallsSettings();
   const navigate = useNavigate();
   const fx = useFx();
   const d = useData();
@@ -722,7 +723,8 @@ export function WallsOnlinePlay() {
   useEffect(() => markPlayed('walls'), []);
 
   const me: Side = view?.my_side ?? (role === 'guest' ? 'b' : 'a');
-  const g = pending ?? (view?.pos ? toGame(view) : newGame(7));
+  // until the room loads, show an empty board of this phone's size
+  const g = pending ?? (view?.pos ? toGame(view) : newGame(board));
   const ui = usePlayUi(`${state?.round}:${g.turns.a + g.turns.b}:${g.turn}`);
   const score = state?.score;
   const mine: Record<Side, number> =
