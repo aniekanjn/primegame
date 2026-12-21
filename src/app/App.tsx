@@ -5,6 +5,7 @@ import { setNavigator } from '../ui/go';
 import { applySettings } from '../ui/frame';
 import { setPlace, startStats } from './stats';
 import { Founder } from '../screens/founder';
+import { InstallSheet } from '../ui/InstallSheet';
 import { Home, NameScreen, Scores, Settings, Splash, Welcome } from '../screens/app';
 import { GuessOnline, Room, XoOnline } from '../screens/online';
 import { GuessLose, GuessOnlinePlay, GuessPlay, GuessSettings, GuessStart, GuessWin } from '../screens/guessing';
@@ -46,34 +47,37 @@ function Shell() {
 
   const n = (el: ReactNode) => <Named>{el}</Named>;
   return (
-    <Routes>
-      <Route index element={<Splash />} />
-      <Route path="/welcome" element={<Welcome />} />
-      <Route path="/name" element={<NameScreen />} />
-      <Route path="/home" element={n(<Home />)} />
-      <Route path="/scores" element={n(<Scores />)} />
-      <Route path="/settings" element={n(<Settings />)} />
-      <Route path="/room" element={n(<Room />)} />
-      <Route path="/join/:code" element={n(<Room />)} />
-      <Route path="/play/guessing" element={n(<GuessStart />)} />
-      <Route path="/play/guessing/play" element={n(<GuessPlay />)} />
-      <Route path="/play/guessing/won" element={n(<GuessWin />)} />
-      <Route path="/play/guessing/lost" element={n(<GuessLose />)} />
-      <Route path="/play/guessing/settings" element={n(<GuessSettings />)} />
-      <Route path="/play/guessing/online" element={n(<GuessOnline />)} />
-      <Route path="/play/guessing/online/:code" element={n(<GuessOnlinePlay />)} />
-      <Route path="/play/xo" element={n(<XWho />)} />
-      <Route path="/play/xo/game" element={n(<XoGame />)} />
-      <Route path="/play/xo/settings" element={n(<XoSettings />)} />
-      <Route path="/play/xo/online" element={n(<XoOnline />)} />
-      <Route path="/play/xo/online/:code" element={n(<XoOnlinePlay />)} />
-      <Route path="/play/walls" element={n(<WallsStart />)} />
-      <Route path="/play/walls/game" element={n(<WallsGame />)} />
-      <Route path="/play/walls/settings" element={n(<WallsSettings />)} />
-      <Route path="/play/walls/online" element={n(<WallsOnline />)} />
-      <Route path="/play/walls/online/:code" element={n(<WallsOnlinePlay />)} />
-      <Route path="/founder" element={<Founder />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route index element={<Splash />} />
+        <Route path="/welcome" element={<Welcome />} />
+        <Route path="/name" element={<NameScreen />} />
+        <Route path="/home" element={n(<Home />)} />
+        <Route path="/scores" element={n(<Scores />)} />
+        <Route path="/settings" element={n(<Settings />)} />
+        <Route path="/room" element={n(<Room />)} />
+        <Route path="/join/:code" element={n(<Room />)} />
+        <Route path="/play/guessing" element={n(<GuessStart />)} />
+        <Route path="/play/guessing/play" element={n(<GuessPlay />)} />
+        <Route path="/play/guessing/won" element={n(<GuessWin />)} />
+        <Route path="/play/guessing/lost" element={n(<GuessLose />)} />
+        <Route path="/play/guessing/settings" element={n(<GuessSettings />)} />
+        <Route path="/play/guessing/online" element={n(<GuessOnline />)} />
+        <Route path="/play/guessing/online/:code" element={n(<GuessOnlinePlay />)} />
+        <Route path="/play/xo" element={n(<XWho />)} />
+        <Route path="/play/xo/game" element={n(<XoGame />)} />
+        <Route path="/play/xo/settings" element={n(<XoSettings />)} />
+        <Route path="/play/xo/online" element={n(<XoOnline />)} />
+        <Route path="/play/xo/online/:code" element={n(<XoOnlinePlay />)} />
+        <Route path="/play/walls" element={n(<WallsStart />)} />
+        <Route path="/play/walls/game" element={n(<WallsGame />)} />
+        <Route path="/play/walls/settings" element={n(<WallsSettings />)} />
+        <Route path="/play/walls/online" element={n(<WallsOnline />)} />
+        <Route path="/play/walls/online/:code" element={n(<WallsOnlinePlay />)} />
+        <Route path="/founder" element={<Founder />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>
+      <InstallSheet />
+    </>
   );
 }

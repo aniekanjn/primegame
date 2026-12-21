@@ -14,6 +14,7 @@ import '@fontsource/caveat/latin-700.css';
 import './ui/app.css';
 import { initStore } from './app/store/store';
 import { applySettings, fitScreen } from './ui/frame';
+import './app/install'; // catch the browser's install event before anything renders
 import App from './app/App';
 
 const data = initStore();

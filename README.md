@@ -20,6 +20,14 @@ Single player works with no internet. Players of the old Prime app keep their na
 - **iPhone (Safari):** open the link → Share button → **Add to Home Screen** → Add.
 - **Android (Chrome):** open the link → tap **Install** (or ⋮ menu → **Add to Home screen / Install app**).
 
+**The install pop-up.** Each time someone opens the link in a browser instead of the installed app,
+a pop-up offers to install it (once per visit, on Home, Scores, Settings or a game's start page, never
+during onboarding, a live game, a room or the founder page). Android Chrome gets one **Install now**
+button that opens the phone's own install dialog. iPhone gets the Share → Add to Home Screen steps
+(iPhones don't let a page install itself). Inside Instagram, Facebook or TikTok it asks to open the
+link in Chrome or Safari first. It stops for good once the phone has the app, or after **I already
+have it**. Code: `src/app/install.ts` and `src/ui/InstallSheet.tsx`.
+
 ## Hosting
 Every push to `main` runs the tests, builds the app and publishes it with GitHub Pages
 (`.github/workflows/deploy.yml`).
