@@ -7,7 +7,8 @@ import { setPlace, startStats } from './stats';
 import { setUpdateCalm } from './update';
 import { Founder } from '../screens/founder';
 import { InstallSheet } from '../ui/InstallSheet';
-import { Home, NameScreen, Scores, Settings, Splash, Welcome } from '../screens/app';
+import { Home, NameScreen, Scores, Settings, Splash } from '../screens/app';
+import { Invite } from '../screens/invite';
 import { GuessOnline, Room, XoOnline } from '../screens/online';
 import { GuessLose, GuessOnlinePlay, GuessPlay, GuessSettings, GuessStart, GuessWin } from '../screens/guessing';
 import { XWho, XoGame, XoOnlinePlay, XoSettings } from '../screens/xo';
@@ -24,10 +25,10 @@ export default function App() {
   );
 }
 
-/** Screens that need a name first send new players to Welcome. */
+/** Screens that need a username first send players without one (new, or from before usernames) to pick one. */
 function Named({ children }: { children: ReactNode }) {
   const d = useData();
-  return d.profile.name ? <>{children}</> : <Navigate to="/welcome" replace />;
+  return d.profile.username ? <>{children}</> : <Navigate to="/name" replace />;
 }
 
 function Shell() {
@@ -54,11 +55,12 @@ function Shell() {
     <>
       <Routes>
         <Route index element={<Splash />} />
-        <Route path="/welcome" element={<Welcome />} />
+        <Route path="/welcome" element={<Navigate to="/name" replace />} />
         <Route path="/name" element={<NameScreen />} />
         <Route path="/home" element={n(<Home />)} />
         <Route path="/scores" element={n(<Scores />)} />
         <Route path="/settings" element={n(<Settings />)} />
+        <Route path="/invite" element={n(<Invite />)} />
         <Route path="/room" element={n(<Room />)} />
         <Route path="/join/:code" element={n(<Room />)} />
         <Route path="/play/guessing" element={n(<GuessStart />)} />

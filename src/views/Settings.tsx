@@ -8,7 +8,7 @@ import './Settings.css'
 export function SettingsView({ v }: { v: any }) {
   return (
     <div style={{width: "390px", height: "var(--sh)", boxSizing: "border-box", background: "#FFFFFF", display: "flex", flexDirection: "column", overflow: "hidden"}} className="s-Settings">
-      <div style={{flex: "1", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "14px", padding: "56px 20px 20px", position: "relative"}}>
+      <div className="setcol" style={{flex: "1", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "14px", padding: "56px 20px 20px", position: "relative"}}>
         <h1 style={{margin: "0", textAlign: "center", fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(32px * var(--ts, 1))', lineHeight: "1.08", letterSpacing: "-0.03em"}}>
           Settings
         </h1>
@@ -25,7 +25,7 @@ export function SettingsView({ v }: { v: any }) {
                       <circle cx="47.5" cy="59.5" r="6" fill="#1B1830" stroke="none" />
                       <circle cx="75.5" cy="59.5" r="6" fill="#1B1830" stroke="none" />
                     </g>
-                    <path d={v.soundOn ? "M52 79 Q60 88 68 79" : "M54 82 L66 82"} />
+                    <path d="M52 79 Q60 88 68 79" />
                   </svg>
                 </div>
               </>
@@ -119,10 +119,29 @@ export function SettingsView({ v }: { v: any }) {
             ) : null}
           </div>
           <div className="field" style={{width: "100%", boxSizing: "border-box", padding: "12px 16px 10px", borderRadius: "20px", background: "#FFFFFF", border: "2px solid #EAEAEE", display: "flex", flexDirection: "column", gap: "4px", transition: "border-color 150ms, box-shadow 150ms"}}>
-            <label htmlFor="name" style={{fontSize: 'calc(11px * var(--ts, 1))', fontWeight: "600", letterSpacing: ".08em", textTransform: "uppercase", color: "#6B6785"}}>
-              Your name
-            </label>
-            <input id="name" value={v.name} onChange={v.onName} onBlur={v.saveName} maxLength={20} autoComplete="given-name" style={{border: "0", padding: "0", height: "30px", font: "600 20px 'Bricolage Grotesque', sans-serif", color: "#1B1830", background: "transparent"}} />
+            <span style={{fontSize: 'calc(11px * var(--ts, 1))', fontWeight: "600", letterSpacing: ".08em", textTransform: "uppercase", color: "#6B6785"}}>
+              Your username
+            </span>
+            <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px"}}>
+              <span style={{font: "600 20px 'Bricolage Grotesque', sans-serif", color: "#1B1830", height: "30px", display: "flex", alignItems: "center"}}>
+                <span style={{color: "#8C7DEB"}}>
+                  @
+                </span>
+                {v.username}
+              </span>
+              <span style={{flex: "none", height: "26px", padding: "0 10px", borderRadius: "999px", background: "#EEEAFE", color: "#4B3FA8", fontSize: 'calc(12px * var(--ts, 1))', fontWeight: "600", display: "flex", alignItems: "center", gap: "4px"}}>
+                <span aria-hidden="true">
+                  🔒
+                </span>
+                Only you
+              </span>
+            </div>
+            <span style={{fontSize: 'calc(12px * var(--ts, 1))', color: "#6B6785"}}>
+              This is also your invite code.
+            </span>
+            <button onClick={v.recover} className="press" style={{alignSelf: "flex-start", marginTop: "4px", border: "0", background: "none", padding: "2px 0", fontSize: 'calc(13px * var(--ts, 1))', fontWeight: "600", color: v.recoverFg, textDecoration: "underline", textDecorationThickness: "2px", textUnderlineOffset: "4px"}}>
+              {v.recoverLabel}
+            </button>
           </div>
           <div style={{width: "100%", display: "flex", flexDirection: "column", gap: "8px"}}>
             <div style={{display: "flex", alignItems: "baseline", justifyContent: "space-between"}}>
@@ -278,14 +297,31 @@ export function SettingsView({ v }: { v: any }) {
             </div>
           </div>
         </div>
+        <a {...go(v, "Invite")} className="press" style={{display: "flex", alignItems: "center", gap: "12px", padding: "10px 16px 10px 10px", borderRadius: "22px", background: "#1B1830", color: "#FFFFFF"}}>
+          <span aria-hidden="true" style={{flex: "none", width: "44px", height: "44px", borderRadius: "14px", background: "#B7ACFA", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 'calc(20px * var(--ts, 1))'}}>
+            🎁
+          </span>
+          <div style={{flex: "1", display: "flex", flexDirection: "column", gap: "2px"}}>
+            <span style={{fontWeight: "600", fontSize: 'calc(15px * var(--ts, 1))'}}>
+              Invite friends
+            </span>
+            <span style={{fontSize: 'calc(13px * var(--ts, 1))', color: "#CFC7FB"}}>
+              +200 pts for every friend who plays
+            </span>
+          </div>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B7ACFA" strokeWidth="2" strokeLinecap="round">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </a>
         <div className="sway" style={{alignSelf: "center", marginTop: "auto", padding: "10px 16px", background: "#FFF4C2", transform: "rotate(-2deg)", boxShadow: "0 8px 16px rgba(27,24,48,.06)", fontFamily: "Caveat, cursive", fontWeight: "700", fontSize: 'calc(19px * var(--ts, 1))', color: "#3D3520"}}>
           scores stay on this phone · Prime 1.0
         </div>
         <p style={{margin: "-4px 0 0", flex: "none", alignSelf: "center", textAlign: "center", maxWidth: "300px", fontSize: 'calc(12px * var(--ts, 1))', lineHeight: "1.4", color: "#6B6785"}}>
           Prime shares your name and game results with its maker to see how the games are doing.
         </p>
+
       </div>
-      <nav aria-label="Main" style={{display: "flex", justifyContent: "space-around", padding: "10px 24px 28px", borderTop: "1px solid #EAEAEE", background: "#FFFFFF"}}>
+      <nav aria-label="Main" style={{flex: "none", display: "flex", justifyContent: "space-around", padding: "10px 24px 28px", borderTop: "1px solid #EAEAEE", background: "#FFFFFF"}}>
         <a {...go(v, "Home")} style={{display: "flex", flexDirection: "column", alignItems: "center", gap: "4px", minWidth: "64px", paddingTop: "4px", fontSize: 'calc(12px * var(--ts, 1))', fontWeight: "500", color: "#6B6785"}}>
           <span style={{width: "56px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center"}}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B6785" strokeWidth="2" strokeLinejoin="round">

@@ -954,7 +954,9 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   insert into players(id, name, avatar) values (p_player, hub_clean_name(p_name), least(greatest(coalesce(p_avatar, 0), 0), 5))
   on conflict (id) do update set
-    name = case when hub_clean_name(p_name) = '' then players.name else hub_clean_name(p_name) end,
+    -- once a player has a username, that is their name everywhere
+    name = case when players.username is not null then players.username
+                when hub_clean_name(p_name) = '' then players.name else hub_clean_name(p_name) end,
     avatar = excluded.avatar,
     sessions = players.sessions + case when players.last_seen < now() - interval '30 minutes' then 1 else 0 end,
     last_seen = now();
@@ -1366,17 +1368,23 @@ begin
     from streak_days sd join pool l on l.id = sd.player_id
     where game = 'all' and sd.day >= start_local::date
     group by sd.player_id
+  ), f as (
+    -- invite points (200 per friend who played their first game) count in "all games"
+    select rf.referrer as player_id, sum(rf.points)::int as fpts, max(rf.created_at) as last_at
+    from referrals rf join pool l on l.id = rf.referrer
+    where game = 'all' and rf.created_at >= t_start
+    group by rf.referrer
   ), rows as (
     select l.id,
-           coalesce(g.pts, 0) + coalesce(s.spts, 0) as points,
+           coalesce(g.pts, 0) + coalesce(s.spts, 0) + coalesce(f.fpts, 0) as points,
            coalesce(g.wins, 0) as wins, coalesce(g.draws, 0) as draws,
            coalesce(s.spts, 0) as streak_points,
            case game when 'guessing' then g.best_tries when 'walls' then g.best_moves else null end as best,
-           greatest(g.last_at, s.last_at) as last_at
-    from pool l left join g on g.player_id = l.id left join s on s.player_id = l.id
-    where l.id = p_player or scope = 'friends' or g.player_id is not null or s.player_id is not null
+           greatest(g.last_at, s.last_at, f.last_at) as last_at
+    from pool l left join g on g.player_id = l.id left join s on s.player_id = l.id left join f on f.player_id = l.id
+    where l.id = p_player or scope = 'friends' or g.player_id is not null or s.player_id is not null or f.player_id is not null
   ), ranked as (
-    select r.*, pl.name, pl.avatar,
+    select r.*, coalesce(pl.username, pl.name) as name, pl.avatar,
            row_number() over (order by
              case when by_wins then r.wins else r.points end desc,
              case when by_wins then r.points else r.wins end desc,
@@ -1407,10 +1415,17 @@ begin
       from streak_days sd join pool l on l.id = sd.player_id
       where game = 'all' and sd.day >= prev_local::date and sd.day < start_local::date
       group by sd.player_id
+    ), f as (
+      select rf.referrer as player_id, sum(rf.points)::int as fpts
+      from referrals rf join pool l on l.id = rf.referrer
+      where game = 'all' and rf.created_at >= t_prev and rf.created_at < t_start
+      group by rf.referrer
     ), r as (
-      select coalesce(g.player_id, s.player_id) as id, coalesce(g.pts, 0) + coalesce(s.spts, 0) as points,
-             coalesce(g.wins, 0) as wins, g.last_at
-      from g full join s on s.player_id = g.player_id
+      select id, sum(points)::int as points, sum(wins)::int as wins, max(last_at) as last_at from (
+        select player_id as id, pts as points, wins, last_at from g
+        union all select player_id, spts, 0, null from s
+        union all select player_id, fpts, 0, null from f) u
+      group by id
     ), k as (
       select id, row_number() over (order by
                case when by_wins then wins else points end desc,
@@ -1426,6 +1441,188 @@ begin
   return jsonb_build_object('rows', top, 'me', me, 'game', game, 'period', period, 'scope', scope,
                             'rank', case when by_wins then 'wins' else 'pts' end);
 end $$;
+
+-- =====================================================================
+-- Usernames (spec §6.2). 3 to 15 of a-z 0-9 _, stored lowercase, unique,
+-- shown with @. The username is also the player's invite code. It can't be
+-- changed in v1. claim_username is atomic thanks to the unique index.
+-- =====================================================================
+alter table players add column if not exists username text;
+create unique index if not exists players_username_key on players (lower(username));
+do $$ begin
+  alter table players add constraint username_format check (username is null or username ~ '^[a-z0-9_]{3,15}$');
+exception when duplicate_object then null; end $$;
+
+create or replace function username_state(u text) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when u is null or u = '' then 'empty'
+    when u ~ '[^a-z0-9_]' then 'bad'
+    when length(u) < 3 then 'short'
+    when length(u) > 15 then 'bad'
+    when u in ('prime', 'admin', 'support', 'help', 'official', 'primegames') or u like '%admin%' then 'taken'
+    when exists (select 1 from players where lower(username) = u) then 'taken'
+    else 'ok' end
+$$;
+
+-- { state: ok | empty | short | bad | taken, tries: [two free suggestions when taken] }
+create or replace function username_available(p_u text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  u text := lower(regexp_replace(coalesce(p_u, ''), '^@', ''));
+  st text := username_state(u);
+  base text := left(regexp_replace(u, '[^a-z0-9_]', '', 'g'), 11);
+  tries text[] := '{}';
+  c text;
+begin
+  if st = 'taken' then
+    if length(base) < 3 then base := 'player'; end if;
+    foreach c in array array[base || '_ng', base || '7', base || '_1', base || '99', base || '_x', base || '2026'] loop
+      exit when cardinality(tries) >= 2;
+      if username_state(c) = 'ok' then tries := tries || c; end if;
+    end loop;
+  end if;
+  return jsonb_build_object('state', st, 'tries', to_jsonb(tries));
+end $$;
+
+-- { ok: true, username } or { ok: false, state }
+create or replace function claim_username(p_player uuid, p_u text, p_avatar int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  u text := lower(regexp_replace(coalesce(p_u, ''), '^@', ''));
+  have text;
+  st text;
+begin
+  if p_player is null then return jsonb_build_object('ok', false, 'state', 'bad'); end if;
+  select username into have from players where id = p_player;
+  if have is not null then return jsonb_build_object('ok', true, 'username', have); end if;
+  st := username_state(u);
+  if st <> 'ok' then return jsonb_build_object('ok', false, 'state', st); end if;
+  begin
+    insert into players(id, name, avatar, username) values (p_player, u, greatest(0, least(coalesce(p_avatar, 0), 5)), u)
+    on conflict (id) do update set username = u, name = u where players.username is null;
+  exception when unique_violation then
+    return jsonb_build_object('ok', false, 'state', 'taken');
+  end;
+  return jsonb_build_object('ok', true, 'username', u);
+end $$;
+
+-- =====================================================================
+-- Getting a username back on a new phone, by email (owner's choice).
+-- The phone signs in with a one-time code from Supabase Auth, then links its
+-- player (link_recovery) or, on a new phone, gets it back (recover_player).
+-- =====================================================================
+alter table players add column if not exists recovery_user uuid;
+alter table players add column if not exists recovery_email text;
+create unique index if not exists players_recovery_user on players (recovery_user) where recovery_user is not null;
+
+-- { ok } | { error: 'signin' | 'no_username' | 'email_used' }
+create or replace function link_recovery(p_player uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  mail text := lower(auth.jwt() ->> 'email');
+begin
+  if uid is null then return jsonb_build_object('error', 'signin'); end if;
+  if not exists (select 1 from players where id = p_player and username is not null) then
+    return jsonb_build_object('error', 'no_username');
+  end if;
+  if exists (select 1 from players where recovery_user = uid and id <> p_player) then
+    return jsonb_build_object('error', 'email_used');
+  end if;
+  update players set recovery_user = uid, recovery_email = mail where id = p_player;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- { id, username, avatar } | { error: 'signin' | 'none' }
+create or replace function recover_player() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); p players%rowtype;
+begin
+  if uid is null then return jsonb_build_object('error', 'signin'); end if;
+  select * into p from players where recovery_user = uid;
+  if not found then return jsonb_build_object('error', 'none'); end if;
+  return jsonb_build_object('id', p.id, 'username', p.username, 'avatar', p.avatar);
+end $$;
+
+-- The phone's own recovery email (masked), for Settings.
+create or replace function my_recovery(p_player uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case when recovery_email is null then null
+    else left(recovery_email, 1) || '•••' || substr(recovery_email, position('@' in recovery_email)) end
+  from players where id = p_player
+$$;
+
+-- =====================================================================
+-- Invites and referrals (spec §6.3, §0.4.4). 200 points to the inviter only,
+-- once per new player, after that player's first finished game.
+-- =====================================================================
+create table if not exists ref_opens (
+  id bigint generated always as identity primary key,
+  ref text not null,
+  src text,
+  device_hash text not null,
+  opened_at timestamptz not null default now(),
+  unique (ref, device_hash)
+);
+create table if not exists referrals (
+  referred_player uuid primary key references players(id) on delete cascade,
+  referrer uuid not null references players(id) on delete cascade,
+  src text,
+  points int not null default 200,
+  created_at timestamptz not null default now(),
+  check (referred_player <> referrer)
+);
+create index if not exists referrals_referrer on referrals(referrer, created_at desc);
+alter table ref_opens enable row level security;
+alter table referrals enable row level security;
+revoke all on ref_opens, referrals from anon, authenticated;
+
+create or replace function hub_src(p text) returns text
+language sql immutable set search_path = public, pg_catalog as $$
+  select case when p in ('wa', 'x', 'ig', 'share', 'copy', 'receipt', 'rank', 'room') then p else 'link' end
+$$;
+
+create or replace function log_ref_open(p_ref text, p_src text, p_device text) returns void
+language sql security definer set search_path = public as $$
+  insert into ref_opens(ref, src, device_hash)
+  select lower(left(regexp_replace(coalesce(p_ref, ''), '^@', ''), 15)), hub_src(p_src), left(coalesce(p_device, ''), 64)
+  where coalesce(p_ref, '') ~ '^@?[A-Za-z0-9_]{3,15}$' and length(coalesce(p_device, '')) >= 8
+  on conflict (ref, device_hash) do nothing
+$$;
+
+-- true when the inviter got the points.
+create or replace function record_referral(p_player uuid, p_ref text, p_src text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  inviter uuid;
+  n int;
+begin
+  select id into inviter from players where lower(username) = lower(regexp_replace(coalesce(p_ref, ''), '^@', ''));
+  if inviter is null or inviter = p_player then return false; end if;
+  if not exists (select 1 from players where id = p_player and username is not null) then return false; end if;
+  if exists (select 1 from referrals where referred_player = p_player) then return false; end if;
+  -- only a new player: their first finished games (a few, so a slow network can't miss it)
+  select count(*) into n from plays where player_id = p_player;
+  if n < 1 or n > 5 then return false; end if;
+  insert into referrals(referred_player, referrer, src, points) values (p_player, inviter, hub_src(p_src), 200)
+  on conflict do nothing;
+  return found;
+end $$;
+
+-- { opened, joined, points, latest: [{ username, avatar }] }
+create or replace function my_invites(p_player uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'opened', (select count(*) from ref_opens o where o.ref = lower(p.username)),
+    'joined', (select count(*) from referrals r where r.referrer = p.id),
+    'points', (select coalesce(sum(r.points), 0) from referrals r where r.referrer = p.id),
+    'latest', coalesce((select jsonb_agg(x order by x ->> 'at' desc) from (
+        select jsonb_build_object('username', q.username, 'avatar', q.avatar, 'at', r.created_at) x
+        from referrals r join players q on q.id = r.referred_player
+        where r.referrer = p.id order by r.created_at desc limit 3) t), '[]'::jsonb))
+  from players p where p.id = p_player
+$$;
 
 -- =====================================================================
 -- Play reminders. A phone with reminders on (the default; Settings can turn
@@ -1560,6 +1757,10 @@ grant execute on function push_unsubscribe(text) to anon, authenticated;
 grant execute on function push_remind(uuid, jsonb, boolean, text) to anon, authenticated;
 -- remind_due and remind_gone are for the remind edge function only.
 grant execute on function remind_due(), remind_gone(text[]) to service_role;
+grant execute on function username_available(text), claim_username(uuid, text, int) to anon, authenticated;
+grant execute on function link_recovery(uuid), recover_player() to authenticated;
+grant execute on function my_recovery(uuid) to anon, authenticated;
+grant execute on function log_ref_open(text, text, text), record_referral(uuid, text, text), my_invites(uuid) to anon, authenticated;
 -- The edge function uses the service role.
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then

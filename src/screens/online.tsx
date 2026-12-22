@@ -5,7 +5,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { NetError, onlineConfigured, rooms } from '../app/online/api';
 import { useOnline, useRoom } from '../app/online/useRoom';
 import { normalizeCode } from '../app/validate';
-import { getData, useData, useGameSettings } from '../app/store/store';
+import { at, getData, useData, useGameSettings } from '../app/store/store';
 import { useFx } from '../app/feedback';
 import { GAME_IDS, findGame } from '../games/registry';
 import { LEVELS, type LevelId } from '../games/guessing/logic';
@@ -211,6 +211,7 @@ export function Room() {
         pick: (g: string) => setGame(g),
         no: host.code ? stampNumber(host.code) : '····',
         name: d.profile.name,
+        at: at(d.profile.username ?? d.profile.name),
         on: { Join: () => void j.submit() },
       }}
     />

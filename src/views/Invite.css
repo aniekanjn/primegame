@@ -1,0 +1,55 @@
+.s-Invite svg{overflow:visible}
+@keyframes Invite-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes Invite-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-Invite .shakeA{animation:Invite-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Invite .shakeB{animation:Invite-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Invite{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-Invite a{color:#1B1830;text-decoration:none}
+.s-Invite a:hover{color:#1B1830}
+.s-Invite .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-Invite .press:active{transform:scale(.97)}
+@keyframes Invite-sheet{from{transform:translateY(100%)}}
+.s-Invite .sheet{animation:Invite-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Invite-fade{from{opacity:0}}
+.s-Invite .fade{animation:Invite-fade 240ms ease-out both}
+@keyframes Invite-wave2{50%{transform:rotate(24deg)}}
+.s-Invite .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:Invite-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Invite-rise{from{opacity:0;transform:translateY(12px)}}
+.s-Invite .rise{animation:Invite-rise 380ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Invite-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Invite .blink{transform-box:fill-box;transform-origin:center;animation:Invite-blink 4s infinite}
+@keyframes Invite-bob{50%{transform:translateY(-5px)}}
+.s-Invite .bob{animation:Invite-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Invite-wave{50%{transform:rotate(-22deg)}}
+.s-Invite .wave{transform-box:fill-box;transform-origin:100% 100%;animation:Invite-wave 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Invite-pulse{0%{box-shadow:0 0 0 0 rgba(140,125,235,.55)}100%{box-shadow:0 0 0 8px rgba(140,125,235,0)}}
+.s-Invite .pulse{animation:Invite-pulse 1.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes Invite-zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+.s-Invite .zz{animation:Invite-zz 2.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes Invite-draw{from{stroke-dashoffset:1}}
+.s-Invite .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:Invite-draw 900ms 400ms cubic-bezier(.65,0,.35,1) both}
+@keyframes Invite-flick{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.05)}}
+.s-Invite .flick{transform-origin:50% 100%;animation:Invite-flick 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Invite-today{0%,100%{box-shadow:0 0 0 0 rgba(183,172,250,.7)}50%{box-shadow:0 0 0 5px rgba(183,172,250,0)}}
+.s-Invite .today{animation:Invite-today 1.8s ease-out infinite}
+@keyframes Invite-stampin{0%{opacity:0;transform:scale(1.8) rotate(-12deg)}60%{opacity:1;transform:scale(.92) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+.s-Invite .stampin{animation:Invite-stampin 520ms 500ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Invite-burst{0%{opacity:0;transform:translateY(10px) scale(.8)}100%{opacity:1;transform:none}}
+.s-Invite .burst{animation:Invite-burst 420ms 700ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Invite-sheet{from{transform:translateY(100%)}}
+.s-Invite .sheet{animation:Invite-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Invite-fade{from{opacity:0}}
+.s-Invite .fade{animation:Invite-fade 240ms ease-out both}
+@keyframes Invite-print{from{transform:translateY(-104%)}}
+.s-Invite .print{animation:Invite-print 900ms 250ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Invite-slam{0%{opacity:0;transform:scale(2.2) rotate(-24deg)}60%{opacity:1;transform:scale(.92) rotate(-10deg)}100%{opacity:1;transform:scale(1) rotate(-12deg)}}
+.s-Invite .slam{animation:Invite-slam 460ms 1150ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Invite-sheetup{from{transform:translateY(100%)}}
+.s-Invite .sheetup{animation:Invite-sheetup 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Invite-fadein{from{opacity:0}}
+.s-Invite .fadein{animation:Invite-fadein 260ms ease-out both}
+@keyframes Invite-riseb{from{opacity:0;transform:translateY(12px)}}
+.s-Invite .riseb{animation:Invite-riseb 360ms cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion: reduce){.s-Invite *, .s-Invite{animation:none!important;transition:none!important}}
+@keyframes Invite-tw{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+.s-Invite .tw{animation:Invite-tw 2.4s ease-in-out infinite}

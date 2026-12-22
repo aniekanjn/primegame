@@ -1,17 +1,19 @@
 // The app's own screens (Loading, Welcome, Name, Home, Scores, Settings).
 // Markup lives in src/views (ported from the design); this file feeds it data.
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { askReminders, setReminders, useReminders, type RemindState } from '../app/remind';
 import { useNavigate } from 'react-router';
 import { SplashView } from '../views/Splash';
-import { MainView } from '../views/Main';
 import { NameView } from '../views/Name';
 import { HomeView } from '../views/Home';
 import { ScoresView } from '../views/Scores';
 import { SettingsView } from '../views/Settings';
 import { AVATAR_NAMES } from '../ui/Avatar';
-import { STAMP_IDS, getData, setAvatar, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
-import { validateName } from '../app/validate';
+import { STAMP_IDS, getData, setAvatar, setUsername, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
+import { checkUsername, claimUsername, cleanInput, localState, suggestions, type UState } from '../app/username';
+import { onlineConfigured } from '../app/online/api';
+import { myRecovery } from '../app/auth';
+import { RecoverSheet } from '../ui/RecoverSheet';
 import { useFx } from '../app/feedback';
 import { setNotify, useNotifyOn } from '../app/notify';
 import { GAME_IDS } from '../games/registry';
@@ -33,41 +35,92 @@ export function Splash() {
   const next = () => {
     if (done.current) return;
     done.current = true;
-    navigate(getData().profile.name ? '/home' : '/welcome', { replace: true });
+    navigate(getData().profile.username ? '/home' : '/name', { replace: true });
   };
   useEffect(() => {
     const t = window.setTimeout(next, 1800);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <SplashView v={{ on: { Main: next } }} />;
+  return <SplashView v={{ on: { Name: next } }} />;
 }
 
-/** 1 · Welcome */
-export function Welcome() {
-  return <MainView v={{}} />;
-}
-
-/** 2 · Your name */
+/** 1 · Pick your username (spec §6.2). No Welcome screen: Loading → here → Home. */
 export function NameScreen() {
   const navigate = useNavigate();
   const profile = useProfile();
-  const [name, setName] = useState(profile.name ?? '');
-  const ok = validateName(name).ok;
-  const save = () => {
-    if (!ok) return;
-    profile.setName(name.trim());
+  // Older players had a free-form name: start from it, cleaned up.
+  const [name, setName] = useState(() => cleanInput((profile.name ?? '').replace(/[^A-Za-z0-9_]/g, '')));
+  const [st, setSt] = useState<{ for: string; state: UState; tries: string[] }>({ for: '', state: 'empty', tries: [] });
+  const [busy, setBusy] = useState(false);
+  const [recover, setRecover] = useState(false);
+  useEffect(() => {
+    const local = localState(name);
+    if (local && local !== 'taken') return setSt({ for: name, state: local, tries: [] });
+    setSt((x) => (x.for === name ? x : { for: name, state: 'checking', tries: [] }));
+    const t = window.setTimeout(async () => {
+      const r = await checkUsername(name);
+      setSt((x) => (x.for === name || x.state === 'checking' ? { for: name, ...r } : x));
+    }, 320);
+    return () => window.clearTimeout(t);
+  }, [name]);
+  const state: UState = st.for === name ? st.state : 'checking';
+  const done = (u: string) => {
+    setUsername(u);
     askReminders(); // play reminders are on by default: the phone asks once, on this tap
     navigate('/home', { replace: true });
   };
+  const claim = async () => {
+    if (state !== 'ok' || busy) return;
+    setBusy(true);
+    const r = await claimUsername(profile.deviceId, name, profile.avatar);
+    setBusy(false);
+    if (r.ok) done(r.username);
+    else setSt({ for: name, state: r.state, tries: r.state === 'taken' ? suggestions(name) : [] });
+  };
+  const ok = state === 'ok', err = state === 'bad' || state === 'taken';
+  const hint = {
+    empty: '3 to 15 letters, numbers or _',
+    short: 'A bit longer: at least 3 characters.',
+    bad: 'Only letters, numbers and _ . No spaces.',
+    taken: `@${name} is taken. Try one of these:`,
+    ok: `@${name} is free. It’s yours once you tap Claim.`,
+    checking: 'Checking…',
+    offline: 'No connection. Connect to the internet to claim a username.',
+  }[state];
   return (
     <NameView
       v={{
         name,
-        ok,
-        onName: (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value.slice(0, 20)),
-        onKey: (e: KeyboardEvent) => e.key === 'Enter' && save(),
-        on: { Home: save },
+        hint,
+        showTry: state === 'taken' && st.tries.length > 0,
+        tries: st.tries.map((t) => ({ u: t, pick: () => setName(t) })),
+        border: err ? '#E5484D' : ok ? '#B7ACFA' : '#EAEAEE',
+        hintFg: err ? '#C62F35' : ok ? '#4B3FA8' : '#6B6785',
+        hintW: ok || err ? 600 : 400,
+        tick: ok ? '✓' : err ? '!' : '',
+        tickBg: ok ? '#8C7DEB' : '#E5484D',
+        tickOp: ok || err ? 1 : 0,
+        btn: busy ? 'Claiming…' : ok ? 'Claim @' + name : 'Claim username',
+        btnBg: ok ? '#1B1830' : '#EAEAEE',
+        btnFg: ok ? '#FFFFFF' : '#9A96AE',
+        btnPe: ok && !busy ? 'auto' : 'none',
+        blocked: !ok,
+        onName: (e: ChangeEvent<HTMLInputElement>) => setName(cleanInput(e.target.value)),
+        recoverLink: onlineConfigured,
+        recover: () => setRecover(true),
+        on: { Home: claim },
+        overlay: recover ? (
+          <RecoverSheet
+            mode="recover"
+            player={profile.deviceId}
+            onClose={() => setRecover(false)}
+            onRecovered={(p) => {
+              setUsername(p.username, p.id, p.avatar);
+              navigate('/home', { replace: true });
+            }}
+          />
+        ) : null,
       }}
     />
   );
@@ -163,13 +216,10 @@ export function Settings() {
   const s = useSettings();
   const remind = useReminders();
   const fx = useFx();
-  const [name, setName] = useState(profile.name ?? '');
-  useEffect(() => setName(profile.name ?? ''), [profile.name]);
-  const saveName = () => {
-    const r = validateName(name);
-    if (r.ok) profile.setName(name.trim());
-    else setName(profile.name ?? '');
-  };
+  const [recover, setRecover] = useState(false);
+  const [mail, setMail] = useState<string | null>(null);
+  const refreshMail = () => void myRecovery(profile.deviceId).then(setMail);
+  useEffect(refreshMail, [profile.deviceId]);
   const tg = (key: 'sound' | 'vibration', label: string, sub: string) => {
     const on = s[key];
     return {
@@ -209,9 +259,13 @@ export function Settings() {
   return (
     <SettingsView
       v={{
-        name,
-        onName: (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value.slice(0, 20)),
-        saveName,
+        username: profile.username ?? '',
+        recoverLabel: mail ? `Saved with ${mail} · Change` : 'Add an email to keep it on a new phone',
+        recoverFg: '#4B3FA8',
+        recover: () => setRecover(true),
+        overlay: recover ? (
+          <RecoverSheet mode="link" player={profile.deviceId} onClose={() => setRecover(false)} onLinked={refreshMail} />
+        ) : null,
         soundOn: s.sound,
         toggles: [
           tg('sound', 'Sound', 'Taps, wins and hints'),

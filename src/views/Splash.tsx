@@ -7,7 +7,7 @@ import './Splash.css'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function SplashView({ v }: { v: any }) {
   return (
-    <a {...go(v, "Main")} ref={v.setLink} aria-label="Prime is loading. Tap to continue" style={{width: "390px", height: "var(--sh)", boxSizing: "border-box", background: "#FFFFFF", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden"}} className="s-Splash">
+    <a {...go(v, "Name")} ref={v.setLink} aria-label="Prime is loading. Tap to continue" style={{width: "390px", height: "var(--sh)", boxSizing: "border-box", background: "#FFFFFF", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden"}} className="s-Splash">
       <div aria-hidden="true" style={{position: "absolute", left: "45px", top: "222px", width: "300px", height: "300px", borderRadius: "50%", background: "radial-gradient(circle, #EEEAFE 0%, rgba(238,234,254,0) 70%)"}} />
       <div aria-hidden="true" style={{position: "relative", display: "flex", flexDirection: "column", alignItems: "center", marginTop: "-40px"}}>
         <div className="drop">

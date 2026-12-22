@@ -33,9 +33,9 @@ export function XSettingsView({ v }: { v: any }) {
           </svg>
           <div style={{flex: "1", display: "flex", flexDirection: "column", gap: "2px"}}>
             <label htmlFor="sn" style={{fontSize: 'calc(11px * var(--ts, 1))', fontWeight: "600", letterSpacing: ".08em", textTransform: "uppercase", color: "#6B6785"}}>
-              Your name
+              Your username
             </label>
-            <input id="sn" value={v.name} onChange={v.onName} onBlur={v.saveName} maxLength={20} autoComplete="given-name" style={{border: "0", padding: "0", height: "26px", font: "600 18px 'Bricolage Grotesque', sans-serif", color: "#1B1830", background: "transparent", width: "100%"}} />
+            <input id="sn" value={v.name} readOnly aria-readonly="true" style={{border: "0", padding: "0", height: "26px", font: "600 18px 'Bricolage Grotesque', sans-serif", color: "#1B1830", background: "transparent", width: "100%"}} />
           </div>
         </div>
         <div style={{display: "flex", flexDirection: "column", gap: "12px", padding: "14px", borderRadius: "24px", border: "1.5px solid #EAEAEE"}}>

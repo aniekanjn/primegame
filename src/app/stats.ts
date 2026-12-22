@@ -4,6 +4,7 @@
 // screen. After each finished game it sends one line: game, mode, result.
 // Nothing here ever blocks the game: failures are kept and sent later.
 
+import { afterPlay, syncInvites } from './invite';
 import { getData } from './store/store';
 import { onlineConfigured, rpc } from './online/api';
 import { syncStreak } from './streak';
@@ -115,6 +116,8 @@ export async function ping(force = false): Promise<void> {
     await flush();
     await syncStreak();
     startReminders();
+    void afterPlay();
+    syncInvites();
   } catch {
     /* offline: try again on the next tick */
   }
@@ -133,6 +136,7 @@ export function reportPlay(p: Play) {
   if (!onlineConfigured || !who()) return;
   void send(p).then((ok) => {
     if (!ok) writeQueue([...readQueue(), p]);
+    else void afterPlay();
   });
 }
 

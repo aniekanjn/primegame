@@ -1,8 +1,7 @@
 // Pieces shared by the game settings screens (G8, X10).
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { resetGame, useProfile, useSettings, type TextScale } from '../app/store/store';
-import { validateName } from '../app/validate';
+import { at, resetGame, useProfile, useSettings, type TextScale } from '../app/store/store';
 
 const seg = (labels: string[], cur: number, pick: (i: number) => void) =>
   labels.map((label, i) => ({
@@ -27,8 +26,6 @@ export function useGameSettingsScreen(gameId: string, home: string) {
   const navigate = useNavigate();
   const profile = useProfile();
   const s = useSettings();
-  const [name, setName] = useState(profile.name ?? '');
-  useEffect(() => setName(profile.name ?? ''), [profile.name]);
   const [armed, setArmed] = useState(false);
   const [done, setDone] = useState(false);
   const t = useRef<number | undefined>(undefined);
@@ -65,12 +62,7 @@ export function useGameSettingsScreen(gameId: string, home: string) {
     flag: sw,
     toggle: (key: 'sound' | 'vibration' | 'animations', label: string, sub = '') => sw(label, sub, s[key], () => s.set({ [key]: !s[key] })),
     vals: {
-      name,
-      onName: (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value.slice(0, 20)),
-      saveName: () => {
-        if (validateName(name).ok) profile.setName(name.trim());
-        else setName(profile.name ?? '');
-      },
+      name: at(profile.username ?? profile.name),
       sizes: seg(['Default', 'Large', 'Larger'], s.textScale, (i) => s.set({ textScale: i as TextScale })),
       resetLabel,
       resetFg,

@@ -92,3 +92,6 @@ export function Avatar({ i, size = 34, stroke = 3.4 }: { i: number; size?: numbe
       return <Avatar i={0} size={size} stroke={stroke} />
   }
 }
+
+/** The soft circle behind each avatar (leaderboards, invites, game cards). */
+export const AVATAR_TINT = ['#EEEAFE', '#F3F0FF', '#EEEAFE', '#FFF6D6', '#FFEFE7', '#E6F7EC'];

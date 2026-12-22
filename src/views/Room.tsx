@@ -120,7 +120,7 @@ export function RoomView({ v }: { v: any }) {
             </span>
           </div>
           <span style={{fontFamily: "Caveat, cursive", fontWeight: "700", fontSize: 'calc(19px * var(--ts, 1))', color: "#2E2670"}}>
-            from {v.name}, ready when you are
+            from {v.at}, ready when you are
           </span>
         </div>
       </div>
@@ -165,6 +165,9 @@ export function RoomView({ v }: { v: any }) {
         </div>
         {v.joinError ? <span role="alert" style={{fontSize: 'calc(13px * var(--ts, 1))', fontWeight: "500", color: "#B42318"}}>{v.joinError}</span> : null}
       </div>
+      <a {...go(v, "Invite")} style={{alignSelf: "center", marginTop: "18px", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", fontSize: 'calc(14px * var(--ts, 1))', fontWeight: "600", color: "#4B3FA8", textDecoration: "underline", textDecorationThickness: "2px", textUnderlineOffset: "4px"}}>
+        Friend doesn’t have Prime yet? Invite them
+      </a>
       {v.overlay}
     </div>
   )

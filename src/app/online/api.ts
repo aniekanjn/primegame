@@ -6,16 +6,19 @@ const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 export const onlineConfigured = Boolean(URL && KEY);
+export const SUPABASE_URL = URL;
+export const SUPABASE_KEY = KEY;
 
 export class NetError extends Error {}
 
-export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+/** token: a signed-in user's access token (email recovery); otherwise the public key. */
+export async function rpc<T>(fn: string, args: Record<string, unknown>, token?: string): Promise<T> {
   if (!URL || !KEY) throw new NetError('not configured');
   let res: Response;
   try {
     res = await fetch(`${URL}/rest/v1/rpc/${fn}`, {
       method: 'POST',
-      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+      headers: { apikey: KEY, Authorization: `Bearer ${token ?? KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
     });
   } catch {

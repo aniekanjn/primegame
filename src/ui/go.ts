@@ -5,7 +5,7 @@ import type { MouseEvent } from 'react';
 
 export const PATHS: Record<string, string> = {
   Splash: '/',
-  Main: '/welcome',
+  Invite: '/invite',
   Name: '/name',
   Home: '/home',
   Room: '/room',

@@ -16,11 +16,13 @@ import { initStore } from './app/store/store';
 import { applySettings, startFitting } from './ui/frame';
 import './app/install'; // catch the browser's install event before anything renders
 import { startUpdates } from './app/update';
+import { captureInvite } from './app/invite';
 import App from './app/App';
 
 document.documentElement.dataset.build = __BUILD__;
 const data = initStore();
 applySettings(data.settings);
+captureInvite();
 startFitting();
 startUpdates();
 

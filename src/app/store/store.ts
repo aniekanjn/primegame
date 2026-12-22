@@ -74,7 +74,8 @@ export const HISTORY_MAX = 200;
 
 export interface Data {
   version: 1;
-  profile: { name: string | null; deviceId: string; avatar: number };
+  /** username: lowercase [a-z0-9_]{3,15}, unique on the server, shown with @. name = username once claimed. */
+  profile: { name: string | null; deviceId: string; avatar: number; username: string | null };
   settings: SharedSettings;
   games: Record<string, GameData>;
   streak: number;
@@ -122,7 +123,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 export function defaults(): Data {
   return {
     version: 1,
-    profile: { name: null, deviceId: newId(), avatar: 0 },
+    profile: { name: null, deviceId: newId(), avatar: 0, username: null },
     settings: { sound: true, vibration: true, animations: !prefersReducedMotion(), textScale: 0 },
     games: {},
     streak: 0,
@@ -181,6 +182,7 @@ export function parse(raw: unknown): Data {
       name: typeof p.name === 'string' && p.name.trim() ? p.name : null,
       deviceId: typeof p.deviceId === 'string' && p.deviceId.length > 10 ? p.deviceId : d.profile.deviceId,
       avatar: typeof p.avatar === 'number' && p.avatar >= 0 && p.avatar <= 5 ? Math.floor(p.avatar) : 0,
+      username: typeof p.username === 'string' && /^[a-z0-9_]{3,15}$/.test(p.username) ? p.username : null,
     },
     settings: {
       sound: bool(s.sound, d.settings.sound),
@@ -614,8 +616,35 @@ export function useProfile() {
     name: d.profile.name,
     deviceId: d.profile.deviceId,
     avatar: d.profile.avatar,
+    username: d.profile.username,
     setName: (name: string) => update((x) => ({ ...x, profile: { ...x.profile, name } })),
   };
+}
+
+/** After claim_username (or getting it back by email): the username is also the name shown everywhere. */
+export function setUsername(username: string, deviceId?: string, avatar?: number) {
+  update((d) => ({
+    ...d,
+    profile: {
+      ...d.profile,
+      username,
+      name: username,
+      deviceId: deviceId ?? d.profile.deviceId,
+      avatar: avatar ?? d.profile.avatar,
+    },
+  }));
+}
+
+/** Points that aren't from a game or the streak (an invite that joined): only the tally. */
+export function addBonusPoints(pts: number, _why: 'invite') {
+  if (!(pts > 0)) return;
+  update((d) => ({ ...d, points: addPoints(d.points, Math.floor(pts)) }));
+}
+
+/** "@tobi" for a username, the plain name for older players who never picked one. */
+export function at(name: string | null | undefined): string {
+  if (!name) return '';
+  return /^[a-z0-9_]{3,15}$/.test(name) ? '@' + name : name;
 }
 
 export function useSettings() {
