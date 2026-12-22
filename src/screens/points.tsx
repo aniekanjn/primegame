@@ -16,6 +16,7 @@ import { syncStreak } from '../app/streak';
 import { useBoard, type BoardGame, type BoardPeriod, type BoardRank, type BoardRow, type BoardScope } from '../app/leaders';
 import { useFx } from '../app/feedback';
 import { holdPopups } from '../app/popups';
+import { askReminders } from '../app/remind';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -116,6 +117,7 @@ export function StreakSheet({ onClose }: { onClose: () => void }) {
           if (claimed) return justClaimed ? undefined : onClose();
           const r = claimToday();
           void syncStreak();
+          askReminders();
           fx('win');
           fx('buzz-tap');
           setJustClaimed(r.points + r.bonus || gain);

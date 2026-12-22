@@ -21,12 +21,14 @@ Single player works with no internet. Players of the old Prime app keep their na
 - **Android (Chrome):** open the link → tap **Install** (or ⋮ menu → **Add to Home screen / Install app**).
 
 **The install pop-up.** Each time someone opens the link in a browser instead of the installed app,
-a pop-up offers to install it (once per visit, on Home, Scores, Settings or a game's start page, never
+a pop-up offers to install it, and keeps coming back until the app is installed: once when the app
+opens and again after every finished game (on Home, Scores, Settings or a game's start page, never
 during onboarding, a live game, a room or the founder page). Android Chrome gets one **Install now**
 button that opens the phone's own install dialog. iPhone gets the Share → Add to Home Screen steps
 (iPhones don't let a page install itself). Inside Instagram, Facebook or TikTok it asks to open the
-link in Chrome or Safari first. It stops for good once the phone has the app, or after **I already
-have it**. Code: `src/app/install.ts` and `src/ui/InstallSheet.tsx`.
+link in Chrome or Safari first. It stops once the app is really installed (opened from the Home Screen or installed from the pop-up).
+**I already have it** only quiets it until the app is next opened. Code: `src/app/install.ts` and
+`src/ui/InstallSheet.tsx`.
 
 **Updates arrive by themselves.** Nobody needs to reinstall. The app looks for a new version every
 time it opens or comes back to the front (and every 30 minutes), and switches to it on a calm screen
@@ -101,6 +103,20 @@ the points itself, so nobody can send a made-up score:
   by points or by wins. It returns first names and avatars only.
 
 `streak_days` and `friends` are locked like the other tables: only these functions read them.
+
+### Play reminders
+
+Settings has **Play reminders**, on by default. The phone asks for notification permission on a
+tap (signing up, claiming the daily streak, or turning the switch on). When Prime has not been
+opened for 12 hours, the phone gets a normal notification ("Pip misses you 👀", "Keep your 4-day
+streak", …), then again every 12 hours while it stays unopened: about two a day, only between
+8:00 and 21:59 on the phone's clock, and none after 30 days away.
+
+How it works: `src/app/remind.ts` saves the phone's push subscription with `push_remind(...)`
+(the same `push_subs` row as the new-game heads-up: `news` and `remind` say which it gets). A
+pg_cron job, `prime-remind`, calls the `remind` edge function at 7 minutes past every hour; it
+asks `remind_due()` for the phones due now (they are marked sent in the same step) and sends.
+To stop all reminders: `select cron.unschedule('prime-remind');`
 
 ## Play with a friend
 Runs on a free Supabase project. Its connection details are in `.env.production` (public by

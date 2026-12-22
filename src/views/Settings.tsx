@@ -232,6 +232,14 @@ export function SettingsView({ v }: { v: any }) {
                       </svg>
                     </>
                   ) : null}
+                  {t.isBell ? (
+                    <>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4B3FA8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+                        <path d="M10 20.5a2 2 0 0 0 4 0" />
+                      </svg>
+                    </>
+                  ) : null}
                   {t.isVibe ? (
                     <>
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4B3FA8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

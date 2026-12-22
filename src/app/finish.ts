@@ -5,6 +5,7 @@
  */
 import { recordResult, type Result } from './store/store';
 import { reportPlay, type PlayMode } from './stats';
+import { markInstallDue } from './install';
 
 export interface Round {
   game: string;
@@ -24,6 +25,7 @@ export interface Round {
 }
 
 export function finishRound(r: Round): number {
+  markInstallDue();
   // Two players on one phone: no scores (they can't be checked), but the server still counts the game.
   const pts =
     r.mode === 'phone'

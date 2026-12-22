@@ -16,9 +16,12 @@ interface InstallEvent extends Event {
 }
 
 /** Set when this phone has opened the installed app, installed it, or said "I already have it". */
-const HAVE_KEY = 'pg:installed';
+// Set only when the app is really installed (opened from the Home Screen, or the install finished).
+// The old 'pg:installed' was also set by "I already have it", so it is no longer read.
+const HAVE_KEY = 'pg:app-installed';
 /** Set once the pop-up has been shown in this visit (a fresh tab or launch is a new visit). */
 const ASKED_KEY = 'pg:install-asked';
+const DUE_KEY = 'pg:install-due';
 
 let deferred: InstallEvent | null = null;
 let justInstalled = false;
@@ -130,14 +133,22 @@ export async function promptInstall(): Promise<boolean> {
 export function alreadyHave(): boolean {
   return isStandalone() || store('local', HAVE_KEY) === '1';
 }
+/** "I already have it": quiet for this visit only, so it keeps coming back until the app is really installed. */
 export function markHave() {
-  store('local', HAVE_KEY, '1');
+  store('session', ASKED_KEY, '1');
+  store('session', DUE_KEY, '0');
 }
+/** True when the pop-up was already shown this visit and no game has finished since. */
 export function askedThisVisit(): boolean {
-  return store('session', ASKED_KEY) === '1';
+  return store('session', ASKED_KEY) === '1' && store('session', DUE_KEY) !== '1';
 }
 export function markAsked() {
   store('session', ASKED_KEY, '1');
+  store('session', DUE_KEY, '0');
+}
+/** A round just finished: ask again on the next calm screen (Home, a game's start page …). */
+export function markInstallDue() {
+  store('session', DUE_KEY, '1');
 }
 
 /** On Android, opens this page in Chrome (out of an in-app browser). */

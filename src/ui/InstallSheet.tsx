@@ -15,8 +15,9 @@ import { usePopupsHeld } from '../app/popups';
 import './install.css';
 
 /**
- * The "Install Prime Games" pop-up. It comes up once each time someone opens
- * the app in a browser (not the installed app), on a calm screen: Home, Scores,
+ * The "Install Prime Games" pop-up. Until the app is installed it keeps coming
+ * back: when someone opens the app in a browser (not the installed app), and
+ * again after every finished game, on the next calm screen: Home, Scores,
  * Settings or a game's start page. Never over onboarding, a live game, a room
  * a friend is waiting in, or the founder page.
  */
@@ -48,7 +49,7 @@ export function InstallSheet() {
       setOpen(true);
     }, wait);
     return () => window.clearTimeout(t);
-  }, [open, calm, held, way]);
+  }, [open, calm, held, way, pathname]);
 
   useEffect(() => {
     if (!open) return;

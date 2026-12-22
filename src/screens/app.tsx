@@ -1,6 +1,7 @@
 // The app's own screens (Loading, Welcome, Name, Home, Scores, Settings).
 // Markup lives in src/views (ported from the design); this file feeds it data.
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { askReminders, setReminders, useReminders, type RemindState } from '../app/remind';
 import { useNavigate } from 'react-router';
 import { SplashView } from '../views/Splash';
 import { MainView } from '../views/Main';
@@ -56,6 +57,7 @@ export function NameScreen() {
   const save = () => {
     if (!ok) return;
     profile.setName(name.trim());
+    askReminders(); // play reminders are on by default: the phone asks once, on this tap
     navigate('/home', { replace: true });
   };
   return (
@@ -148,9 +150,18 @@ export function Scores() {
 }
 
 /** 8 · Settings */
+const REMIND_SUB: Record<RemindState, string> = {
+  on: 'A nudge when you haven’t played for 12 hours',
+  ask: 'A nudge when you haven’t played for 12 hours',
+  off: 'Off: no reminders',
+  blocked: 'Blocked: allow notifications for Prime in your phone’s settings',
+  unsupported: 'Works once Prime Games is on your Home Screen',
+};
+
 export function Settings() {
   const profile = useProfile();
   const s = useSettings();
+  const remind = useReminders();
   const fx = useFx();
   const [name, setName] = useState(profile.name ?? '');
   useEffect(() => setName(profile.name ?? ''), [profile.name]);
@@ -202,7 +213,19 @@ export function Settings() {
         onName: (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value.slice(0, 20)),
         saveName,
         soundOn: s.sound,
-        toggles: [tg('sound', 'Sound', 'Taps, wins and hints'), tg('vibration', 'Vibration', 'A little buzz on every move')],
+        toggles: [
+          tg('sound', 'Sound', 'Taps, wins and hints'),
+          tg('vibration', 'Vibration', 'A little buzz on every move'),
+          {
+            label: 'Play reminders',
+            sub: REMIND_SUB[remind],
+            on: remind === 'off' ? 'false' : 'true',
+            isBell: true,
+            bg: remind === 'off' ? '#D6D6DE' : '#2BB463',
+            x: remind === 'off' ? 'translateX(0)' : 'translateX(20px)',
+            flip: () => setReminders(remind === 'off'),
+          },
+        ],
         sizes,
         ...avs,
       }}

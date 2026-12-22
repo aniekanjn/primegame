@@ -7,6 +7,7 @@
 import { getData } from './store/store';
 import { onlineConfigured, rpc } from './online/api';
 import { syncStreak } from './streak';
+import { startReminders } from './remind';
 
 export type PlayMode = 'solo' | 'computer' | 'friend' | 'phone';
 export interface Play {
@@ -113,6 +114,7 @@ export async function ping(force = false): Promise<void> {
     await rpc('stats_ping', { ...w, p_place: place, p_installed: installed(), p_lifetime: lifetime() });
     await flush();
     await syncStreak();
+    startReminders();
   } catch {
     /* offline: try again on the next tick */
   }

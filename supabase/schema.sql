@@ -1427,6 +1427,117 @@ begin
                             'rank', case when by_wins then 'wins' else 'pts' end);
 end $$;
 
+-- =====================================================================
+-- Play reminders. A phone with reminders on (the default; Settings can turn
+-- them off) gets a notification when Prime has not been opened for 12 hours,
+-- then again every 12 hours while it stays unopened: about two a day, only
+-- between 8:00 and 21:59 on the phone's clock, and not after 30 days away.
+-- The remind edge function runs every hour (pg_cron) and calls remind_due(),
+-- which picks the phones and marks them sent in one step, so a second run in
+-- the same hour sends nothing. push_subs keeps one row per phone: news = the
+-- "new game" heads-up, remind = play reminders.
+-- =====================================================================
+alter table push_subs add column if not exists news boolean not null default true;
+alter table push_subs add column if not exists remind boolean not null default false;
+alter table push_subs add column if not exists tz text;
+alter table push_subs add column if not exists last_remind timestamptz;
+create index if not exists push_subs_remind on push_subs(player_id) where remind;
+
+create or replace function push_subscribe(p_player uuid, p_sub jsonb) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare e text := p_sub ->> 'endpoint';
+begin
+  if e is null or e !~ '^https://' or length(e) > 1000 or length(p_sub::text) > 4000
+     or (p_sub -> 'keys' ->> 'p256dh') is null or (p_sub -> 'keys' ->> 'auth') is null then
+    return false;
+  end if;
+  insert into push_subs(endpoint, player_id, sub, news)
+    values (e, p_player, jsonb_build_object('endpoint', e, 'keys', jsonb_build_object(
+      'p256dh', left(p_sub -> 'keys' ->> 'p256dh', 200), 'auth', left(p_sub -> 'keys' ->> 'auth', 100))), true)
+  on conflict (endpoint) do update set player_id = excluded.player_id, sub = excluded.sub, news = true;
+  return true;
+end $$;
+
+create or replace function push_unsubscribe(p_endpoint text) returns void
+language sql security definer set search_path = public as $$
+  update push_subs set news = false where endpoint = p_endpoint;
+  delete from push_subs where endpoint = p_endpoint and not news and not remind;
+$$;
+
+create or replace function push_remind(p_player uuid, p_sub jsonb, p_on boolean, p_tz text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare e text := p_sub ->> 'endpoint';
+begin
+  if e is null or e !~ '^https://' or length(e) > 1000 or length(p_sub::text) > 4000
+     or (p_sub -> 'keys' ->> 'p256dh') is null or (p_sub -> 'keys' ->> 'auth') is null then
+    return false;
+  end if;
+  if not coalesce(p_on, false) then
+    update push_subs set remind = false where endpoint = e;
+    delete from push_subs where endpoint = e and not news and not remind;
+    return true;
+  end if;
+  insert into push_subs(endpoint, player_id, sub, news, remind, tz)
+    values (e, p_player, jsonb_build_object('endpoint', e, 'keys', jsonb_build_object(
+      'p256dh', left(p_sub -> 'keys' ->> 'p256dh', 200), 'auth', left(p_sub -> 'keys' ->> 'auth', 100))),
+      false, true, hub_tz(p_tz))
+  on conflict (endpoint) do update set player_id = excluded.player_id, sub = excluded.sub,
+    remind = true, tz = excluded.tz;
+  return true;
+end $$;
+
+-- The "Tell everyone" list: only phones that asked for new-game news.
+create or replace function founder_push_list(p_pass text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c text := founder_check(p_pass);
+begin
+  if c <> 'ok' then return jsonb_build_object('error', c); end if;
+  return jsonb_build_object(
+    'subs', coalesce((select jsonb_agg(sub) from push_subs where news), '[]'::jsonb),
+    'vapid', (select jsonb_build_object('public', public_key, 'private', private_key) from push_keys where id = 1));
+end $$;
+
+-- For the remind edge function only (service role): the phones due a reminder now,
+-- marked as sent. streak = the day reached yesterday or today (0 if broken),
+-- claimed = whether today was already claimed.
+create or replace function remind_due() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare picked jsonb;
+begin
+  with due as (
+    select s.endpoint
+    from push_subs s join players p on p.id = s.player_id
+    where s.remind
+      and p.last_seen < now() - interval '12 hours'
+      and p.last_seen > now() - interval '30 days'
+      and (s.last_remind is null or s.last_remind < now() - interval '12 hours' + interval '5 minutes')
+      and extract(hour from now() at time zone hub_tz(s.tz)) between 8 and 21
+    for update of s skip locked
+  ), marked as (
+    update push_subs s set last_remind = now() from due where s.endpoint = due.endpoint
+    returning s.endpoint, s.sub, s.player_id, s.tz
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'sub', m.sub,
+           'name', p.name,
+           'streak', coalesce((select sd.streak from streak_days sd
+                               where sd.player_id = m.player_id
+                                 and sd.day >= (now() at time zone hub_tz(m.tz))::date - 1
+                               order by sd.day desc limit 1), 0),
+           'claimed', exists(select 1 from streak_days sd where sd.player_id = m.player_id
+                               and sd.day = (now() at time zone hub_tz(m.tz))::date))), '[]'::jsonb)
+    into picked
+  from marked m join players p on p.id = m.player_id;
+  return jsonb_build_object('subs', picked,
+    'vapid', (select jsonb_build_object('public', public_key, 'private', private_key) from push_keys where id = 1));
+end $$;
+
+-- For the remind edge function only: forget phones the push service says are gone.
+create or replace function remind_gone(p_gone text[]) returns void
+language sql security definer set search_path = public as $$
+  delete from push_subs where endpoint = any(coalesce(p_gone, '{}'));
+$$;
+
 -- Only these are callable from the app (with the public "anon" key).
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function hub_create_room(text, uuid, text, jsonb) to anon, authenticated;
@@ -1446,6 +1557,9 @@ grant execute on function founder_stats(text, text) to anon, authenticated;
 grant execute on function founder_change_pass(text, text) to anon, authenticated;
 grant execute on function push_subscribe(uuid, jsonb) to anon, authenticated;
 grant execute on function push_unsubscribe(text) to anon, authenticated;
+grant execute on function push_remind(uuid, jsonb, boolean, text) to anon, authenticated;
+-- remind_due and remind_gone are for the remind edge function only.
+grant execute on function remind_due(), remind_gone(text[]) to service_role;
 -- The edge function uses the service role.
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then

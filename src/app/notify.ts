@@ -4,6 +4,7 @@
 // everyone when a new game is released (supabase/functions/notify-all).
 import { useSyncExternalStore } from 'react';
 import { rpc } from './online/api';
+import { remindersOn } from './remind';
 
 const KEY = 'pg:notify';
 const PERM_KEY = 'pg:notify-permission';
@@ -41,10 +42,10 @@ export function useNotifyOn(): boolean {
   );
 }
 
-const pushSupported = () =>
+export const pushSupported = () =>
   typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
 
-function keyBytes(base64: string): Uint8Array<ArrayBuffer> {
+export function keyBytes(base64: string): Uint8Array<ArrayBuffer> {
   const pad = '='.repeat((4 - (base64.length % 4)) % 4);
   const raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
   const out = new Uint8Array(new ArrayBuffer(raw.length));
@@ -53,7 +54,7 @@ function keyBytes(base64: string): Uint8Array<ArrayBuffer> {
 }
 
 /** The service worker, if one is running (never waits forever, e.g. in dev). */
-async function worker(): Promise<ServiceWorkerRegistration | null> {
+export async function worker(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) return null;
   return Promise.race([navigator.serviceWorker.ready, new Promise<null>((r) => window.setTimeout(() => r(null), 3000))]);
 }
@@ -82,7 +83,8 @@ export async function setNotify(next: boolean, player: string): Promise<void> {
       const sub = await reg?.pushManager.getSubscription();
       if (!sub) return;
       await rpc('push_unsubscribe', { p_endpoint: sub.endpoint }).catch(() => undefined);
-      await sub.unsubscribe();
+      // The same subscription also brings play reminders: keep it while those are on.
+      if (!remindersOn()) await sub.unsubscribe();
     }
   } catch {
     // Offline or the phone said no: the choice is still saved on the phone.
