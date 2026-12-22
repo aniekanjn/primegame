@@ -36,6 +36,8 @@ import { LEVELS, chooseAction, type Level } from '../games/walls/ai';
 import { markPlayed, useData, useGameSettings } from '../app/store/store';
 import { useFx, type Fx } from '../app/feedback';
 import { finishRound } from '../app/finish';
+import { LeaveSheet, useBackGuard } from '../ui/LeaveSheet';
+import { markUnfinished } from '../app/session';
 import { useGameSettingsScreen } from './shared';
 import './walls.css';
 
@@ -504,6 +506,7 @@ export function WallsGame() {
           tries: g.turns.a,
           moves: g.turns.a,
           wallsLeft: won ? g.left.a : 0,
+          stat: WALLS_FOR[g.n] - g.left.a,
           detail: won ? `${g.turns.a} ${g.turns.a === 1 ? 'move' : 'moves'}` : `${away} ${away === 1 ? 'square' : 'squares'} away`,
         }),
       );
@@ -535,6 +538,16 @@ export function WallsGame() {
     navigate(WALLS);
   };
 
+  // Leaving in the middle of a round asks first (back arrow or the phone's back button).
+  const [leaving, setLeaving] = useState(false);
+  const midRound = !g.winner && g.turns.a + g.turns.b > 0;
+  const leaveHome = () => {
+    saved = null;
+    window.clearTimeout(ai.current);
+    navigate('/home', { replace: true });
+  };
+  useBackGuard(midRound, () => setLeaving(true));
+
   const youName = computer ? name : name;
   if (result && g.winner) {
     return <ResultScreen g={g} me="a" youName={youName} themName={themName} round={m.round} score={m.score} computer={computer} phone={!computer} pts={pts} on={{ Again: again, Change: change }} />;
@@ -565,9 +578,20 @@ export function WallsGame() {
         setPass(null);
         setM({ ...m, g: newGame(m.n) });
       },
-      back: change,
+      back: () => (midRound ? setLeaving(true) : leaveHome()),
       fx,
-      overlay: pass ? <PassCard name={pass === 'a' ? youName : themName} ink={pass === 'b'} onDone={() => setPass(null)} /> : null,
+      overlay: leaving ? (
+        <LeaveSheet
+          online={false}
+          onStay={() => setLeaving(false)}
+          onLeave={() => {
+            markUnfinished();
+            leaveHome();
+          }}
+        />
+      ) : pass ? (
+        <PassCard name={pass === 'a' ? youName : themName} ink={pass === 'b'} onDone={() => setPass(null)} />
+      ) : null,
     },
     ui,
   );

@@ -13,6 +13,8 @@ import { LEVELS, LEVEL_IDS, compare, type GuessResult, type Level, type LevelId 
 import { getData, markPlayed, useData, useGameSettings } from '../app/store/store';
 import { useFx } from '../app/feedback';
 import { finishRound } from '../app/finish';
+import { useBackGuard } from '../ui/LeaveSheet';
+import { markUnfinished } from '../app/session';
 import { rooms } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
 import { useGameSettingsScreen } from './shared';
@@ -192,6 +194,9 @@ export function GuessPlay() {
     window.clearTimeout(nav.current);
     nav.current = window.setTimeout(() => navigate(`${GUESS}/${won ? 'won' : 'lost'}`, { state: outcome }), 1400);
   };
+  // Leaving with guesses on the board asks first (back arrow or the phone's back button).
+  const midRound = s.guesses.length > 0 && s.status === 'play';
+  useBackGuard(midRound, () => setQuit(true));
   const board: Board = {
     level,
     ...s,
@@ -208,14 +213,23 @@ export function GuessPlay() {
       fx('buzz-tap');
     },
     submit,
-    () => (s.guesses.length && s.status === 'play' ? setQuit(true) : navigate(GUESS)),
+    () => (midRound ? setQuit(true) : navigate('/home', { replace: true })),
     oops,
   );
   return (
     <PrimeView
       v={{
         ...v,
-        overlay: quit ? <QuitSheet count={s.guesses.length} onKeep={() => setQuit(false)} onLeave={() => navigate('/home')} /> : null,
+        overlay: quit ? (
+          <QuitSheet
+            count={s.guesses.length}
+            onKeep={() => setQuit(false)}
+            onLeave={() => {
+              markUnfinished();
+              navigate('/home', { replace: true });
+            }}
+          />
+        ) : null,
       }}
     />
   );

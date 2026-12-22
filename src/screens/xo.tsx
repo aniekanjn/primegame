@@ -16,6 +16,8 @@ import { canUndo, isYourTurn, move, newMatch, nextRound, restart, turnOf, undo, 
 import { markPlayed, useData, useGameSettings } from '../app/store/store';
 import { useFx } from '../app/feedback';
 import { finishRound } from '../app/finish';
+import { LeaveSheet, useBackGuard } from '../ui/LeaveSheet';
+import { markUnfinished } from '../app/session';
 import { rooms } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
 import { useGameSettingsScreen } from './shared';
@@ -180,6 +182,7 @@ export function XoGame() {
     return saved ?? newMatch({ mode: 'computer', level: settings.level, first: settings.first, youName: name, themName: 'Computer', youMark: 'X' });
   });
   const [sheet, setSheet] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [pts, setPts] = useState<number | undefined>(undefined);
   const ai = useRef<number | undefined>(undefined);
   const res = useRef<number | undefined>(undefined);
@@ -238,6 +241,16 @@ export function XoGame() {
   else if (!computer && turn !== m.you.mark) turnText = `${m.them.name}’s turn`;
   else turnText = `Your turn, ${name}`;
 
+  // Leaving in the middle of a round asks first (back arrow or the phone's back button).
+  const midRound = !m.result && m.history.length > 0;
+  const leaveHome = () => {
+    saved = null;
+    window.clearTimeout(ai.current);
+    navigate('/home', { replace: true });
+  };
+  const back = () => (midRound ? setLeaving(true) : leaveHome());
+  useBackGuard(midRound, () => setLeaving(true));
+
   const v = boardVals({
     board: m.board,
     you: m.you.mark,
@@ -269,9 +282,17 @@ export function XoGame() {
           setSheet(false);
           setM(restart(m));
         },
-        on: { 'X-Who': () => navigate(XO) },
-        overlay:
-          sheet && m.result ? (
+        on: { 'X-Who': back },
+        overlay: leaving ? (
+          <LeaveSheet
+            online={false}
+            onStay={() => setLeaving(false)}
+            onLeave={() => {
+              markUnfinished();
+              leaveHome();
+            }}
+          />
+        ) : sheet && m.result ? (
             <ResultSheet
               kind={m.result.kind}
               them={m.them.name}

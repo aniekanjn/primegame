@@ -24,3 +24,10 @@
 @keyframes pg-sh-fade { from { opacity: 0; } }
 @keyframes pg-sh-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .pg-sh-scrim, .pg-sh-card { animation: none; } }
+.pg-sh-pip { margin-top: 4px; animation: pg-sh-bob 3s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.pg-sh-pip .blink { transform-box: fill-box; transform-origin: center; animation: pg-sh-blink 4s infinite; }
+.pg-sh-pip .sweat { animation: pg-sh-sweat 1.6s ease-in infinite; }
+@keyframes pg-sh-bob { 50% { transform: translateY(-5px); } }
+@keyframes pg-sh-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.1); } }
+@keyframes pg-sh-sweat { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .pg-sh-pip, .pg-sh-pip * { animation: none !important; } }

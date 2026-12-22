@@ -6,6 +6,7 @@
 import { recordResult, type Result } from './store/store';
 import { reportPlay, type PlayMode } from './stats';
 import { markInstallDue } from './install';
+import { noteRound } from './session';
 
 export interface Round {
   game: string;
@@ -20,6 +21,9 @@ export interface Round {
   moves?: number;
   detail?: string;
   opponentName?: string;
+  opponentAvatar?: number;
+  /** The game card's number for this round, when the game knows better (Walls: walls you placed). */
+  stat?: number;
   /** The room code, online (the server records both players as friends). */
   room?: string;
 }
@@ -51,6 +55,7 @@ export function finishRound(r: Round): number {
     moves: r.moves,
     room: r.room,
   });
+  noteRound(r, pts);
   return pts;
 }
 

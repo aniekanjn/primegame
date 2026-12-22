@@ -10,7 +10,7 @@ export function XOView({ v }: { v: any }) {
     <div style={{width: "390px", height: "var(--sh)", boxSizing: "border-box", background: "#FFFFFF", position: "relative", overflow: "hidden"}} className="s-XO">
       <div style={{position: "absolute", inset: "0", padding: "52px 20px 24px", display: "flex", flexDirection: "column", gap: "16px"}}>
         <div style={{display: "flex", alignItems: "center", justifyContent: "space-between"}}>
-          <a {...go(v, "X-Who")} aria-label="Back to XO home" className="press" style={{width: "44px", height: "44px", display: "flex", alignItems: "center"}}>
+          <a {...go(v, "X-Who")} aria-label="Leave the game" className="press" style={{width: "44px", height: "44px", display: "flex", alignItems: "center"}}>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1830" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M15 6l-6 6 6 6" />
             </svg>

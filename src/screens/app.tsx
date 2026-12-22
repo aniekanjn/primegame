@@ -9,11 +9,13 @@ import { HomeView } from '../views/Home';
 import { ScoresView } from '../views/Scores';
 import { SettingsView } from '../views/Settings';
 import { AVATAR_NAMES } from '../ui/Avatar';
-import { STAMP_IDS, getData, setAvatar, setUsername, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
+import { STAMP_IDS, at, getData, setAvatar, setUsername, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
 import { checkUsername, claimUsername, cleanInput, localState, suggestions, type UState } from '../app/username';
 import { onlineConfigured } from '../app/online/api';
 import { myRecovery } from '../app/auth';
 import { RecoverSheet } from '../ui/RecoverSheet';
+import { GameCardSheet } from '../ui/GameCard';
+import { takeCard } from '../app/session';
 import { useFx } from '../app/feedback';
 import { setNotify, useNotifyOn } from '../app/notify';
 import { GAME_IDS } from '../games/registry';
@@ -132,15 +134,24 @@ export function Home() {
   const fx = useFx();
   const on = useNotifyOn();
   const [open, setOpen] = useState(false);
+  const [card, setCard] = useState(takeCard);
   const streak = useDailyStreak();
   return (
     <HomeView
       v={{
         ...homeStreakVals(d),
         on: { Streak: streak.show },
-        overlay: streak.open ? <StreakSheet onClose={streak.hide} /> : null,
+        overlay: card ? (
+          <GameCardSheet
+            session={card}
+            me={{ username: d.profile.username ?? d.profile.name ?? 'you', avatar: d.profile.avatar }}
+            onClose={() => setCard(null)}
+          />
+        ) : streak.open ? (
+          <StreakSheet onClose={streak.hide} />
+        ) : null,
         greeting: greeting(),
-        name: d.profile.name ?? '',
+        name: at(d.profile.username ?? d.profile.name),
         avatar: d.profile.avatar,
         last: d.lastPlayedGameId,
         games: GAME_IDS,
