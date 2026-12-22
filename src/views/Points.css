@@ -1,0 +1,55 @@
+.s-Points svg{overflow:visible}
+@keyframes Points-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes Points-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-Points .shakeA{animation:Points-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Points .shakeB{animation:Points-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Points{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-Points a{color:#1B1830;text-decoration:none}
+.s-Points a:hover{color:#1B1830}
+.s-Points .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-Points .press:active{transform:scale(.97)}
+@keyframes Points-sheet{from{transform:translateY(100%)}}
+.s-Points .sheet{animation:Points-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Points-fade{from{opacity:0}}
+.s-Points .fade{animation:Points-fade 240ms ease-out both}
+@keyframes Points-wave2{50%{transform:rotate(24deg)}}
+.s-Points .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:Points-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Points-rise{from{opacity:0;transform:translateY(12px)}}
+.s-Points .rise{animation:Points-rise 380ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Points-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Points .blink{transform-box:fill-box;transform-origin:center;animation:Points-blink 4s infinite}
+@keyframes Points-bob{50%{transform:translateY(-5px)}}
+.s-Points .bob{animation:Points-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Points-wave{50%{transform:rotate(-22deg)}}
+.s-Points .wave{transform-box:fill-box;transform-origin:100% 100%;animation:Points-wave 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Points-pulse{0%{box-shadow:0 0 0 0 rgba(140,125,235,.55)}100%{box-shadow:0 0 0 8px rgba(140,125,235,0)}}
+.s-Points .pulse{animation:Points-pulse 1.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes Points-zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+.s-Points .zz{animation:Points-zz 2.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes Points-draw{from{stroke-dashoffset:1}}
+.s-Points .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:Points-draw 900ms 400ms cubic-bezier(.65,0,.35,1) both}
+@keyframes Points-flick{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.05)}}
+.s-Points .flick{transform-origin:50% 100%;animation:Points-flick 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Points-today{0%,100%{box-shadow:0 0 0 0 rgba(183,172,250,.7)}50%{box-shadow:0 0 0 5px rgba(183,172,250,0)}}
+.s-Points .today{animation:Points-today 1.8s ease-out infinite}
+@keyframes Points-stampin{0%{opacity:0;transform:scale(1.8) rotate(-12deg)}60%{opacity:1;transform:scale(.92) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+.s-Points .stampin{animation:Points-stampin 520ms 500ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Points-burst{0%{opacity:0;transform:translateY(10px) scale(.8)}100%{opacity:1;transform:none}}
+.s-Points .burst{animation:Points-burst 420ms 700ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Points-sheet{from{transform:translateY(100%)}}
+.s-Points .sheet{animation:Points-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Points-fade{from{opacity:0}}
+.s-Points .fade{animation:Points-fade 240ms ease-out both}
+@keyframes Points-flick{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.05)}}
+.s-Points .flick{transform-origin:50% 100%;animation:Points-flick 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Points-today{0%,100%{box-shadow:0 0 0 0 rgba(183,172,250,.7)}50%{box-shadow:0 0 0 5px rgba(183,172,250,0)}}
+.s-Points .today{animation:Points-today 1.8s ease-out infinite}
+@keyframes Points-stampin{0%{opacity:0;transform:scale(1.8) rotate(-12deg)}60%{opacity:1;transform:scale(.92) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+.s-Points .stampin{animation:Points-stampin 520ms 500ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Points-burst{0%{opacity:0;transform:translateY(10px) scale(.8)}100%{opacity:1;transform:none}}
+.s-Points .burst{animation:Points-burst 420ms 700ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Points-sheet{from{transform:translateY(100%)}}
+.s-Points .sheet{animation:Points-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Points-fade{from{opacity:0}}
+.s-Points .fade{animation:Points-fade 240ms ease-out both}
+@media (prefers-reduced-motion: reduce){.s-Points *, .s-Points{animation:none!important;transition:none!important}}

@@ -28,7 +28,20 @@
 .s-Home .zz{animation:Home-zz 2.6s cubic-bezier(.22,1,.36,1) infinite}
 @keyframes Home-draw{from{stroke-dashoffset:1}}
 .s-Home .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:Home-draw 900ms 400ms cubic-bezier(.65,0,.35,1) both}
+@keyframes Home-flick{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.05)}}
+.s-Home .flick{transform-origin:50% 100%;animation:Home-flick 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Home-today{0%,100%{box-shadow:0 0 0 0 rgba(183,172,250,.7)}50%{box-shadow:0 0 0 5px rgba(183,172,250,0)}}
+.s-Home .today{animation:Home-today 1.8s ease-out infinite}
+@keyframes Home-stampin{0%{opacity:0;transform:scale(1.8) rotate(-12deg)}60%{opacity:1;transform:scale(.92) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+.s-Home .stampin{animation:Home-stampin 400ms 300ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Home-burst{0%{opacity:0;transform:translateY(10px) scale(.8)}100%{opacity:1;transform:none}}
+.s-Home .burst{animation:Home-burst 360ms 450ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Home-sheet{from{transform:translateY(100%)}}
+.s-Home .sheet{animation:Home-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Home-fade{from{opacity:0}}
+.s-Home .fade{animation:Home-fade 240ms ease-out both}
 @media (prefers-reduced-motion: reduce){.s-Home *, .s-Home{animation:none!important;transition:none!important}}
+
 .s-Home .scroll{overscroll-behavior:contain;scrollbar-width:none}
 .s-Home .scroll::-webkit-scrollbar{display:none}
 .s-Home .scroll > *{flex-shrink:0}

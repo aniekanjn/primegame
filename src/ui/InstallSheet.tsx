@@ -11,6 +11,7 @@ import {
   promptInstall,
   useInstall,
 } from '../app/install';
+import { usePopupsHeld } from '../app/popups';
 import './install.css';
 
 /**
@@ -33,11 +34,12 @@ export function InstallSheet() {
   const [phase, setPhase] = useState<Phase>('ask');
   const first = useRef<HTMLButtonElement | HTMLAnchorElement | null>(null);
   const calm = CALM.test(pathname);
+  const held = usePopupsHeld();
 
   // Decide when to show. Android Chrome can take a moment to say "installable",
   // so wait a little longer there before falling back to the menu steps.
   useEffect(() => {
-    if (open || !calm || !way || alreadyHave() || askedThisVisit()) return;
+    if (open || !calm || held || !way || alreadyHave() || askedThisVisit()) return;
     const d = device();
     const wait = way === 'android' && !d.inApp ? 2500 : 900;
     const t = window.setTimeout(() => {
@@ -46,7 +48,7 @@ export function InstallSheet() {
       setOpen(true);
     }, wait);
     return () => window.clearTimeout(t);
-  }, [open, calm, way]);
+  }, [open, calm, held, way]);
 
   useEffect(() => {
     if (!open) return;

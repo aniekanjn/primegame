@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  STORAGE_KEY, applyResult, defaults, loadData, parse, resetAllScores, resetGameScores, totals, type Data, type KV,
+  STORAGE_KEY, applyResult, claimDay, confirmDay, defaults, liveStreak, loadData, parse, resetAllScores, resetGameScores, totals, weekPoints, type Data, type KV,
 } from './store';
 
 function fakeKV(init: Record<string, unknown> = {}): KV & { map: Map<string, string> } {
@@ -160,5 +160,83 @@ describe('moving old data (brief §11.5)', () => {
     const kv = fakeKV();
     kv.map.set(STORAGE_KEY, '{broken');
     expect(loadData(kv).profile.name).toBeNull();
+  });
+});
+
+describe('points, history and the daily streak', () => {
+  const at = (s: string) => new Date(s);
+  it('a round adds a history line with its points, newest first', () => {
+    let d = defaults();
+    d = applyResult(d, 'walls', 'win', { mode: 'computer', level: 'medium', moves: 12, wallsLeft: 5, detail: '12 moves' }, at('2026-12-22T09:40:00'));
+    d = applyResult(d, 'xo', 'draw', { mode: 'computer', level: 'medium', detail: 'full board' }, at('2026-12-22T09:50:00'));
+    expect(d.history.map((h) => [h.game, h.points, h.detail])).toEqual([
+      ['xo', 5, 'full board'],
+      ['walls', 55, '12 moves'],
+    ]);
+    expect(d.points.total).toBe(60);
+    expect(d.points.week).toBe(60);
+  });
+  it('one-phone games earn nothing; rounds without a mode stay out of the history', () => {
+    let d = applyResult(defaults(), 'xo', 'win', { mode: 'phone' });
+    expect(d.history[0].points).toBe(0);
+    d = applyResult(d, 'xo', 'win');
+    expect(d.history.length).toBe(1);
+  });
+  it('caps game points at 300 an hour', () => {
+    let d = defaults();
+    for (let i = 0; i < 9; i++) d = applyResult(d, 'walls', 'win', { mode: 'friend', wallsLeft: 0 }, at(`2026-12-22T10:0${i}:00`));
+    expect(d.points.total).toBe(300); // 8 × 35 = 280, then 20 of the ninth's 35
+    expect(d.history[0].points).toBe(20);
+    d = applyResult(d, 'walls', 'win', { mode: 'friend' }, at('2026-12-22T10:30:00'));
+    expect(d.history[0].points).toBe(0);
+    d = applyResult(d, 'walls', 'win', { mode: 'friend' }, at('2026-12-22T11:30:00'));
+    expect(d.history[0].points).toBe(35);
+  });
+  it('keeps the last 200 games', () => {
+    let d = defaults();
+    for (let i = 0; i < 205; i++) d = applyResult(d, 'xo', 'lose', { mode: 'computer', level: 'easy' }, new Date(2026, 0, 1, 0, i * 70));
+    expect(d.history.length).toBe(200);
+  });
+  it('a new week starts from 0 on Monday', () => {
+    let d = applyResult(defaults(), 'xo', 'win', { mode: 'friend' }, at('2026-12-20T12:00:00')); // Sunday
+    expect(weekPoints(d, at('2026-12-20T20:00:00'))).toBe(25);
+    expect(weekPoints(d, at('2026-12-21T08:00:00'))).toBe(0); // Monday
+    d = applyResult(d, 'xo', 'win', { mode: 'friend' }, at('2026-12-21T09:00:00'));
+    expect(d.points.week).toBe(25);
+    expect(d.points.total).toBe(50);
+  });
+  it('the streak: once a day, +1 after yesterday, back to Day 1 after a gap', () => {
+    let d = defaults();
+    let r = claimDay(d, at('2026-12-20T08:00:00'));
+    expect(r.claim).toEqual({ day: 1, points: 5, bonus: 0, already: false });
+    d = r.data;
+    r = claimDay(d, at('2026-12-20T22:00:00'));
+    expect(r.claim.already).toBe(true);
+    expect(r.data.points.total).toBe(5);
+    d = claimDay(d, at('2026-12-21T07:00:00')).data;
+    expect(d.daily.day).toBe(2);
+    expect(d.points.total).toBe(15);
+    d = claimDay(d, at('2026-12-23T07:00:00')).data; // skipped the 22nd
+    expect(d.daily.day).toBe(1);
+  });
+  it('Day 7 adds the +50 bonus', () => {
+    let d = defaults();
+    for (let i = 0; i < 7; i++) d = claimDay(d, new Date(2026, 11, 1 + i, 9)).data;
+    expect(d.daily.day).toBe(7);
+    expect(d.daily.todayPoints).toBe(35 + 50);
+  });
+  it('the server answer wins over the phone guess', () => {
+    let d = claimDay(defaults(), at('2026-12-22T08:00:00')).data;
+    d = confirmDay(d, { day: 4, points: 20, bonus: 0, already: false }, at('2026-12-22T08:00:01'));
+    expect(d.daily.day).toBe(4);
+    expect(d.points.total).toBe(20);
+    expect(d.daily.unsent).toBeNull();
+  });
+  it('old saves load with an empty history and no streak', () => {
+    const d = parse({ profile: { name: 'Ada' }, games: { xo: { scores: { played: 3, won: 1 } } } });
+    expect(d.history).toEqual([]);
+    expect(d.daily.day).toBe(0);
+    expect(d.points.total).toBe(0);
+    expect(liveStreak(d).day).toBe(0);
   });
 });

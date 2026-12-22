@@ -102,7 +102,7 @@ export function GuessWinView({ v }: { v: any }) {
         </div>
         <div style={{padding: "12px 10px", borderRadius: "20px", background: "#F5F5F7", display: "flex", flexDirection: "column", alignItems: "center", gap: "2px"}}>
           <span style={{fontSize: 'calc(12px * var(--ts, 1))', color: "#6B6785"}}>
-            Wins
+            Points
           </span>
           <span style={{display: "flex", alignItems: "baseline", gap: "4px"}}>
             <span style={{font: "700 20px 'Bricolage Grotesque'"}}>

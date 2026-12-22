@@ -194,7 +194,7 @@ export function HomeView({ v }: { v: any }) {
   const cards: Record<string, ReactElement> = { guessing, xo, walls }
   return (
     <div style={{width: "390px", height: "var(--sh)", boxSizing: "border-box", background: "#FFFFFF", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative"}} className="s-Home">
-      <div className="scroll" style={{flex: "1", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "18px", padding: "56px 20px 20px"}}>
+      <div className="scroll" style={{flex: "1", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "12px", padding: "52px 20px 12px"}}>
         <div style={{display: "flex", alignItems: "center", justifyContent: "space-between"}}>
           <div style={{display: "flex", flexDirection: "column", gap: "2px"}}>
             <span style={{fontSize: 'calc(14px * var(--ts, 1))', color: "#6B6785"}}>
@@ -204,6 +204,12 @@ export function HomeView({ v }: { v: any }) {
               Hi, {v.name}
             </h1>
           </div>
+          <span style={{display: "flex", alignItems: "center", gap: "8px"}}>
+          <a {...go(v, "Leaderboard")} aria-label={v.ptsAria} className="press" style={{height: "34px", padding: "0 12px 0 9px", borderRadius: "999px", background: "#F5F5F7", display: "flex", alignItems: "center", gap: "6px", fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(15px * var(--ts, 1))'}}>
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="#4B3FA8"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" /></svg>
+            {v.pts}
+            <span style={{font: "600 12px Inter, sans-serif", color: "#6B6785"}}>pts</span>
+          </a>
           <a {...go(v, "Settings")} aria-label="Settings" className="press" style={{width: "48px", height: "48px", borderRadius: "50%", background: "#EEEAFE", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden"}}>
             {v.avatar ? <Avatar i={v.avatar} size={36} stroke={3} /> : (
 <svg aria-hidden="true" width="40" height="36" viewBox="8 12 104 92" fill="none" stroke="#1B1830" strokeWidth="3" strokeLinejoin="round">
@@ -216,7 +222,33 @@ export function HomeView({ v }: { v: any }) {
               </g>
             </svg>)}
           </a>
+          </span>
         </div>
+        <a {...go(v, "Streak")} aria-label={v.streakAria} className="press rise" style={{display: "flex", alignItems: "center", gap: "12px", padding: "10px 14px 10px 10px", borderRadius: "22px", border: "1.5px solid #EAEAEE", background: "#FFFFFF"}}>
+          <span aria-hidden="true" style={{flex: "none", width: "44px", height: "44px", borderRadius: "14px", background: "#FFF4C2", display: "flex", alignItems: "center", justifyContent: "center"}}>
+            <span className="flick" style={{display: "flex"}}>
+              <svg aria-hidden="true" width="26" height="29" viewBox="0 0 62 70" fill="none" stroke="#1B1830" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round">
+                <path d="M31 4 C34 16 50 22 52 40 C54 56 44 66 31 66 C18 66 8 57 9 43 C10 32 17 27 19 18 C24 24 25 28 26 30 C27 20 29 12 31 4 Z" fill="#FFC94D" />
+                <path d="M31 34 C33 41 40 44 40 52 C40 58 36 62 31 62 C26 62 22 58 22 53 C22 47 27 44 31 34 Z" fill="#FFE9A8" strokeWidth="2" />
+              </svg>
+            </span>
+          </span>
+          <span style={{flex: "1", display: "flex", flexDirection: "column", gap: "1px", minWidth: "0"}}>
+            <span style={{fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(17px * var(--ts, 1))', letterSpacing: "-0.01em"}}>{v.streakTitle}</span>
+            <span style={{fontSize: 'calc(12px * var(--ts, 1))', color: "#6B6785"}}>{v.streakSub}</span>
+          </span>
+          <span aria-hidden="true" style={{display: "flex", gap: "4px", alignItems: "center"}}>
+            {v.dots.map((d: any, i_d: number) => (
+              <span key={i_d} className={d.today ? "today" : undefined} style={{width: "15px", height: "15px", borderRadius: "50%", boxSizing: "border-box", background: d.done ? "#B7ACFA" : d.gift ? "#FFF4C2" : "#F5F5F7", border: d.done ? "1.5px solid #1B1830" : d.gift ? "1.5px dashed #1B1830" : "1.5px dashed #CFC7FB", display: "flex", alignItems: "center", justifyContent: "center"}}>
+                {d.done ? (
+                  <svg aria-hidden="true" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+                ) : d.gift ? (
+                  <svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#1B1830" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M12 9v12M3 13h18M12 9C10 4 6 5 7 8c.5 1.2 5 1 5 1s4.5.2 5-1c1-3-3-4-5 1" /></svg>
+                ) : null}
+              </span>
+            ))}
+          </span>
+        </a>
         <div style={{display: "flex", alignItems: "flex-end", justifyContent: "space-between"}}>
           <span style={{fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(20px * var(--ts, 1))', letterSpacing: "-0.02em"}}>
             Your games

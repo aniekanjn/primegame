@@ -13,9 +13,9 @@ import { XSettingsView } from '../views/XSettings';
 import { LEVELS, LEVEL_NAMES, emptyBoard, winner, type Board, type Level, type Mark } from '../games/xo/logic';
 import { chooseMove } from '../games/xo/ai';
 import { canUndo, isYourTurn, move, newMatch, nextRound, restart, turnOf, undo, type First, type LocalMode, type Match } from '../games/xo/match';
-import { markPlayed, recordResult, useData, useGameSettings } from '../app/store/store';
+import { markPlayed, useData, useGameSettings } from '../app/store/store';
 import { useFx } from '../app/feedback';
-import { reportPlay } from '../app/stats';
+import { finishRound } from '../app/finish';
 import { rooms } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
 import { useGameSettingsScreen } from './shared';
@@ -135,10 +135,11 @@ function boardVals(b: BoardInfo) {
   };
 }
 
-function ResultSheet({ kind, them, line, onNext, onChange }: { kind: 'win' | 'lose' | 'draw'; them: string; line?: number[]; onNext: () => void; onChange: () => void }) {
+function ResultSheet({ kind, them, line, pts, onNext, onChange }: { kind: 'win' | 'lose' | 'draw'; them: string; line?: number[]; pts?: number; onNext: () => void; onChange: () => void }) {
   const on = { Next: onNext, Change: onChange };
   const where = lineText(line);
-  if (kind === 'win') return <XWinView v={{ on, title: 'You win!', sub: `Three in a row, ${where}.`, badge: '+1 win' }} />;
+  const gained = pts === undefined ? null : `+${pts} pts`;
+  if (kind === 'win') return <XWinView v={{ on, title: 'You win!', sub: `Three in a row, ${where}.`, badge: gained ?? '+1 win' }} />;
   if (kind === 'lose')
     return (
       <XLoseView
@@ -150,7 +151,14 @@ function ResultSheet({ kind, them, line, onNext, onChange }: { kind: 'win' | 'lo
         }}
       />
     );
-  return <XDrawView v={{ on, sub: 'A full board and no three in a row.', badge: '+1 draw' }} />;
+  return <XDrawView v={{ on, sub: 'A full board and no three in a row.', badge: gained ?? '+1 draw' }} />;
+}
+
+/** The line in Recent games: "top row", "full board", "Kemi got three". */
+function xoDetail(kind: 'win' | 'lose' | 'draw', them: string, line?: number[]) {
+  if (kind === 'draw') return 'full board';
+  if (kind === 'win') return lineText(line);
+  return `${them} got three`;
 }
 
 let saved: Match | null = null;
@@ -172,6 +180,7 @@ export function XoGame() {
     return saved ?? newMatch({ mode: 'computer', level: settings.level, first: settings.first, youName: name, themName: 'Computer', youMark: 'X' });
   });
   const [sheet, setSheet] = useState(false);
+  const [pts, setPts] = useState<number | undefined>(undefined);
   const ai = useRef<number | undefined>(undefined);
   const res = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -202,8 +211,11 @@ export function XoGame() {
     if (!m.result) return;
     const kind = m.result.kind;
     const outcome = kind === 'win' ? 'win' : kind === 'lose' ? 'lose' : 'draw';
-    if (computer) recordResult('xo', outcome);
-    reportPlay(computer ? { game: 'xo', mode: 'computer', result: outcome, level: m.level } : { game: 'xo', mode: 'phone', result: outcome === 'draw' ? 'draw' : 'win' });
+    setPts(
+      computer
+        ? finishRound({ game: 'xo', mode: 'computer', result: outcome, level: m.level, detail: xoDetail(kind, m.them.name, m.result.line) })
+        : (finishRound({ game: 'xo', mode: 'phone', result: outcome === 'draw' ? 'draw' : 'win' }), undefined),
+    );
     fx(kind === 'win' || !computer ? (kind === 'draw' ? 'tap' : 'win') : kind === 'lose' ? 'lose' : 'tap');
     fx(kind === 'lose' && computer ? 'buzz-error' : 'buzz-tap');
     res.current = window.setTimeout(() => setSheet(true), 1100);
@@ -264,6 +276,7 @@ export function XoGame() {
               kind={m.result.kind}
               them={m.them.name}
               line={m.result.line}
+              pts={pts}
               onNext={() => {
                 setSheet(false);
                 setM(nextRound(m));
@@ -317,6 +330,7 @@ export function XoOnlinePlay() {
   const player = d.profile.deviceId;
   const { state, refresh } = useRoom<XoView>(code, player, 700);
   const [sheet, setSheet] = useState(false);
+  const [pts, setPts] = useState<number | undefined>(undefined);
   const [pending, setPending] = useState<number | null>(null);
   const counted = useRef('');
   const g = state?.game;
@@ -349,8 +363,7 @@ export function XoOnlinePlay() {
         /* count it */
       }
       if (!seen) {
-        recordResult('xo', result);
-        reportPlay({ game: 'xo', mode: 'friend', result });
+        setPts(finishRound({ game: 'xo', mode: 'friend', result, detail: xoDetail(result, friendRef.current, g.win_line ?? undefined), opponentName: friendRef.current, room: code }));
       }
       fx(result === 'win' ? 'win' : result === 'lose' ? 'lose' : 'tap');
     }
@@ -430,6 +443,7 @@ export function XoOnlinePlay() {
               kind={result}
               them={friend}
               line={g?.win_line ?? undefined}
+              pts={pts}
               onNext={() => {
                 setSheet(false);
                 void rooms.nextRound(code, player).then(refresh).catch(() => undefined);

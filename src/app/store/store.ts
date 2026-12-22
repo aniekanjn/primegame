@@ -2,6 +2,7 @@
 // Pure functions (easy to test) plus a tiny live store with React hooks.
 
 import { useSyncExternalStore } from 'react';
+import { HOURLY_CAP, pointsFor, streakPoints, type PointsMode } from '../../games/points';
 
 export const STORAGE_KEY = 'playbox:v1';
 const OLD_PRIME_KEY = 'prime:v1';
@@ -38,6 +39,39 @@ export interface GameData {
   scores: GameScores;
 }
 
+/** One finished game, for Recent games and All your games (newest first, last 200). */
+export interface HistoryItem {
+  at: string;
+  game: string;
+  mode: PointsMode;
+  level?: string;
+  result: Result;
+  points: number;
+  /** "found in 4 tries", "12 moves", "full board"… */
+  detail: string;
+  opponentName?: string;
+}
+
+/** The daily streak: Day N, the last local day claimed (YYYY-MM-DD) and that day's points. */
+export interface DailyStreak {
+  day: number;
+  lastClaimed: string | null;
+  todayPoints: number;
+  /** The day the "Day N!" pop-up was last shown. */
+  shown: string | null;
+  /** Claimed on the phone but not yet confirmed by the server (offline). */
+  unsent: string | null;
+}
+
+/** Points: this week's (games + streak) from Monday, and all time. The server's numbers win when online. */
+export interface PointsTally {
+  week: number;
+  weekStart: string;
+  total: number;
+}
+
+export const HISTORY_MAX = 200;
+
 export interface Data {
   version: 1;
   profile: { name: string | null; deviceId: string; avatar: number };
@@ -46,6 +80,9 @@ export interface Data {
   streak: number;
   lastPlayedGameId: string | null;
   stamps: StampId[];
+  history: HistoryItem[];
+  daily: DailyStreak;
+  points: PointsTally;
 }
 
 /** Minimal Storage interface so tests can pass a fake. */
@@ -91,8 +128,30 @@ export function defaults(): Data {
     streak: 0,
     lastPlayedGameId: null,
     stamps: [],
+    history: [],
+    daily: { day: 0, lastClaimed: null, todayPoints: 0, shown: null, unsent: null },
+    points: { week: 0, weekStart: weekStart(new Date()), total: 0 },
   };
 }
+
+// ---------------------------------------------------------------- days and weeks (the phone's own calendar)
+
+const pad = (x: number) => String(x).padStart(2, '0');
+/** YYYY-MM-DD in the phone's local time. */
+export function localDay(at: Date): string {
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+}
+export function addDays(day: string, n: number): string {
+  const [y, m, dd] = day.split('-').map(Number);
+  return localDay(new Date(y, m - 1, dd + n));
+}
+/** The Monday that starts this week, YYYY-MM-DD. */
+export function weekStart(at: Date): string {
+  const d = new Date(at.getFullYear(), at.getMonth(), at.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return localDay(d);
+}
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 function cleanScores(v: unknown): GameScores {
   const s = isObj(v) ? v : {};
@@ -134,7 +193,50 @@ export function parse(raw: unknown): Data {
     streak: num(raw.streak),
     lastPlayedGameId: typeof raw.lastPlayedGameId === 'string' ? raw.lastPlayedGameId : latestPlayed(games),
     stamps: Array.isArray(raw.stamps) ? STAMP_IDS.filter((x) => (raw.stamps as unknown[]).includes(x)) : [],
+    history: cleanHistory(raw.history),
+    daily: cleanDaily(raw.daily),
+    points: cleanPoints(raw.points, d.points),
   };
+}
+
+const RESULTS: Result[] = ['win', 'lose', 'draw'];
+const MODES: PointsMode[] = ['solo', 'computer', 'friend', 'phone'];
+
+function cleanHistory(v: unknown): HistoryItem[] {
+  if (!Array.isArray(v)) return [];
+  const out: HistoryItem[] = [];
+  for (const h of v) {
+    if (!isObj(h) || typeof h.at !== 'string' || typeof h.game !== 'string') continue;
+    if (!RESULTS.includes(h.result as Result) || !MODES.includes(h.mode as PointsMode)) continue;
+    const item: HistoryItem = {
+      at: h.at,
+      game: h.game,
+      mode: h.mode as PointsMode,
+      result: h.result as Result,
+      points: num(h.points),
+      detail: typeof h.detail === 'string' ? h.detail : '',
+    };
+    if (typeof h.level === 'string') item.level = h.level;
+    if (typeof h.opponentName === 'string' && h.opponentName) item.opponentName = h.opponentName;
+    out.push(item);
+  }
+  return out.slice(0, HISTORY_MAX);
+}
+
+function cleanDaily(v: unknown): DailyStreak {
+  const x = isObj(v) ? v : {};
+  return {
+    day: num(x.day),
+    lastClaimed: isDay(x.lastClaimed) ? x.lastClaimed : null,
+    todayPoints: num(x.todayPoints),
+    shown: isDay(x.shown) ? x.shown : null,
+    unsent: isDay(x.unsent) ? x.unsent : null,
+  };
+}
+
+function cleanPoints(v: unknown, d: PointsTally): PointsTally {
+  const x = isObj(v) ? v : {};
+  return { week: num(x.week), weekStart: isDay(x.weekStart) ? x.weekStart : d.weekStart, total: num(x.total) };
 }
 
 export function gameData(d: Data, id: string): GameData {
@@ -155,10 +257,45 @@ function latestPlayed(games: Record<string, GameData>): string | null {
   return best;
 }
 
-/** best: lower is better (Guessing tries, Walls moves). wallsLeft: Walls walls unused in a win. */
+/**
+ * best: lower is better (Guessing tries, Walls moves). wallsLeft: Walls walls unused.
+ * mode, level, triesLeft, moves: what pointsFor needs. detail and opponentName go to the history.
+ */
 export interface ResultExtra {
   best?: number;
   wallsLeft?: number;
+  mode?: PointsMode;
+  level?: string;
+  triesLeft?: number;
+  moves?: number;
+  detail?: string;
+  opponentName?: string;
+}
+
+/** Adds points to this week's and the all-time tally, starting a new week on Monday. */
+export function addPoints(p: PointsTally, pts: number, now = new Date()): PointsTally {
+  const ws = weekStart(now);
+  const week = p.weekStart === ws ? p.week : 0;
+  return { week: week + pts, weekStart: ws, total: p.total + pts };
+}
+
+/** Points earned from games in the hour before `now` (the 300-an-hour cap). */
+function lastHourPoints(history: HistoryItem[], now: Date): number {
+  const since = now.getTime() - 3600_000;
+  let sum = 0;
+  for (const h of history) {
+    const t = Date.parse(h.at);
+    if (t < since) break; // newest first
+    sum += h.points;
+  }
+  return sum;
+}
+
+/** The points a round earns, after the hourly cap. */
+export function roundPoints(d: Data, gameId: string, result: Result, extra: ResultExtra | undefined, now = new Date()): number {
+  if (!extra?.mode) return 0;
+  const raw = pointsFor({ game: gameId, mode: extra.mode, result, level: extra.level, triesLeft: extra.triesLeft, wallsLeft: extra.wallsLeft, moves: extra.moves });
+  return Math.max(0, Math.min(raw, HOURLY_CAP - lastHourPoints(d.history, now)));
 }
 
 /** Records one finished round. */
@@ -178,13 +315,74 @@ export function applyResult(d: Data, gameId: string, result: Result, extra?: Res
   if (result === 'win' && gameId === 'guessing' && extra?.best != null && extra.best <= 3) stamps.add('in-3-tries');
   if (result === 'win' && gameId === 'xo' && s.streak >= 3) stamps.add('xo-3-row');
   if (result === 'win' && gameId === 'walls' && (extra?.wallsLeft ?? 0) >= 3) stamps.add('walls-3-left');
-  return {
+  const out: Data = {
     ...d,
     streak,
     lastPlayedGameId: gameId,
     stamps: STAMP_IDS.filter((x) => stamps.has(x)),
     games: { ...d.games, [gameId]: { ...g, scores: s } },
   };
+  if (!extra?.mode) return out;
+  const pts = roundPoints(d, gameId, result, extra, now);
+  const item: HistoryItem = { at: now.toISOString(), game: gameId, mode: extra.mode, result, points: pts, detail: extra.detail ?? '' };
+  if (extra.level) item.level = extra.level;
+  if (extra.opponentName) item.opponentName = extra.opponentName;
+  return { ...out, history: [item, ...d.history].slice(0, HISTORY_MAX), points: addPoints(d.points, pts, now) };
+}
+
+// ---------------------------------------------------------------- daily streak (on the phone; the server confirms)
+
+export interface ClaimResult {
+  day: number;
+  points: number;
+  bonus: number;
+  already: boolean;
+}
+
+/** First open of a new local day: Day N+1 if yesterday was claimed, else Day 1. */
+export function claimDay(d: Data, now = new Date()): { data: Data; claim: ClaimResult } {
+  const today = localDay(now);
+  const s = d.daily;
+  if (s.lastClaimed === today) {
+    const { points, bonus } = streakPoints(s.day || 1);
+    return { data: d, claim: { day: s.day, points, bonus, already: true } };
+  }
+  const day = s.lastClaimed === addDays(today, -1) ? s.day + 1 : 1;
+  const { points, bonus } = streakPoints(day);
+  return {
+    data: {
+      ...d,
+      daily: { ...s, day, lastClaimed: today, todayPoints: points + bonus, unsent: today },
+      points: addPoints(d.points, points + bonus, now),
+    },
+    claim: { day, points, bonus, already: false },
+  };
+}
+
+/** The server's answer wins: fix the day and points if they differ from the phone's guess. */
+export function confirmDay(d: Data, res: ClaimResult, now = new Date()): Data {
+  const today = localDay(now);
+  const got = res.points + res.bonus;
+  const delta = d.daily.lastClaimed === today ? got - d.daily.todayPoints : got;
+  return {
+    ...d,
+    daily: { ...d.daily, day: res.day, lastClaimed: today, todayPoints: got, unsent: null },
+    points: delta ? addPoints(d.points, delta, now) : d.points,
+  };
+}
+
+/** The streak as Home shows it: a streak only counts if today or yesterday was claimed. */
+export function liveStreak(d: Data, now = new Date()): { day: number; claimedToday: boolean } {
+  const today = localDay(now);
+  const s = d.daily;
+  if (s.lastClaimed === today) return { day: s.day, claimedToday: true };
+  if (s.lastClaimed === addDays(today, -1)) return { day: s.day, claimedToday: false };
+  return { day: 0, claimedToday: false };
+}
+
+/** This week's points (0 once a new week has begun). */
+export function weekPoints(d: Data, now = new Date()): number {
+  return d.points.weekStart === weekStart(now) ? d.points.week : 0;
 }
 
 /** Marks a game as the last one played (Home shows its card with the lavender border). */
@@ -205,12 +403,12 @@ export function totals(d: Data): { played: number; won: number; streak: number }
 export function resetAllScores(d: Data): Data {
   const games: Record<string, GameData> = {};
   for (const [id, g] of Object.entries(d.games)) games[id] = { ...g, scores: emptyScores() };
-  return { ...d, games, streak: 0 };
+  return { ...d, games, streak: 0, history: [] };
 }
 
 export function resetGameScores(d: Data, gameId: string): Data {
   const g = gameData(d, gameId);
-  return { ...d, streak: 0, games: { ...d.games, [gameId]: { ...g, scores: emptyScores() } } };
+  return { ...d, streak: 0, games: { ...d.games, [gameId]: { ...g, scores: emptyScores() } }, history: d.history.filter((h) => h.game !== gameId) };
 }
 
 export function setGameSettings(d: Data, gameId: string, patch: Record<string, unknown>): Data {
@@ -352,7 +550,9 @@ export function getData(): Data {
 }
 
 export function update(fn: (d: Data) => Data): void {
-  state = fn(getData());
+  const next = fn(getData());
+  if (next === state) return;
+  state = next;
   try {
     kv?.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -372,8 +572,36 @@ export function useData(): Data {
 
 // ---------------------------------------------------------------- public API (brief §5)
 
-export function recordResult(gameId: string, result: Result, extra?: ResultExtra): void {
-  update((d) => applyResult(d, gameId, result, extra));
+/** Records a finished round. Returns the points it earned (shown on the win screen). */
+export function recordResult(gameId: string, result: Result, extra?: ResultExtra): number {
+  const now = new Date();
+  const pts = roundPoints(getData(), gameId, result, extra, now);
+  update((d) => applyResult(d, gameId, result, extra, now));
+  return pts;
+}
+
+export function claimToday(now = new Date()): ClaimResult {
+  let claim: ClaimResult = { day: 0, points: 0, bonus: 0, already: true };
+  update((d) => {
+    const r = claimDay(d, now);
+    claim = r.claim;
+    return r.data;
+  });
+  return claim;
+}
+
+/** The server's count of this week's points (games + streak) replaces the phone's. */
+export function setServerWeek(points: number, now = new Date()) {
+  update((d) => {
+    const ws = weekStart(now);
+    const cur = d.points.weekStart === ws ? d.points.week : 0;
+    if (cur === points && d.points.weekStart === ws) return d;
+    return { ...d, points: { ...d.points, week: Math.max(0, Math.floor(points)), weekStart: ws } };
+  });
+}
+
+export function markStreakShown(day: string) {
+  update((d) => ({ ...d, daily: { ...d.daily, shown: day } }));
 }
 
 export function overallTotals() {

@@ -10,9 +10,9 @@ import { GuessWinView } from '../views/GuessWin';
 import { GuessLoseView } from '../views/GuessLose';
 import { GuessSettingsView } from '../views/GuessSettings';
 import { LEVELS, LEVEL_IDS, compare, type GuessResult, type Level, type LevelId } from '../games/guessing/logic';
-import { getData, markPlayed, recordResult, useData, useGameSettings } from '../app/store/store';
+import { getData, markPlayed, useData, useGameSettings } from '../app/store/store';
 import { useFx } from '../app/feedback';
-import { reportPlay } from '../app/stats';
+import { finishRound } from '../app/finish';
 import { rooms } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
 import { useGameSettingsScreen } from './shared';
@@ -27,6 +27,8 @@ export interface GuessOutcome {
   secret: number;
   guesses: { n: number; r: GuessResult }[];
   level: LevelId;
+  /** Points the round earned (after the hourly cap). */
+  points?: number;
   /** Online duel only. */
   online?: { code: string; friend: string; result: 'win' | 'lose' | 'draw' };
 }
@@ -174,11 +176,19 @@ export function GuessPlay() {
       return;
     }
     const won = status === 'won';
-    recordResult('guessing', won ? 'win' : 'lose', won ? { best: guesses.length } : undefined);
-    reportPlay({ game: 'guessing', mode: 'solo', result: won ? 'win' : 'lose', level: level.id, tries: guesses.length });
+    const points = finishRound({
+      game: 'guessing',
+      mode: 'solo',
+      result: won ? 'win' : 'lose',
+      level: level.id,
+      best: guesses.length,
+      tries: guesses.length,
+      triesLeft: won ? level.tries - guesses.length : 0,
+      detail: won ? `found in ${plural(guesses.length, 'try', 'tries')}` : 'out of tries',
+    });
     fx(won ? 'win' : 'lose');
     fx(won ? 'buzz-tap' : 'buzz-error');
-    const outcome: GuessOutcome = { won, secret: s.secret, guesses, level: level.id };
+    const outcome: GuessOutcome = { won, secret: s.secret, guesses, level: level.id, points };
     window.clearTimeout(nav.current);
     nav.current = window.setTimeout(() => navigate(`${GUESS}/${won ? 'won' : 'lost'}`, { state: outcome }), 1400);
   };
@@ -253,8 +263,8 @@ export function GuessWin() {
         foundLabel: 'Found in',
         tries: plural(tries, 'try', 'tries'),
         best: sc?.best ? plural(sc.best, 'try', 'tries') : '–',
-        wins: sc?.won ?? 0,
-        plus: draw ? '' : '+1',
+        wins: d.points.total.toLocaleString('en-US'),
+        plus: o.points ? `+${o.points}` : '',
         streak: sc?.streak ?? 0,
         streakNote: 'in a row',
         on: againHandlers(o, navigate),
@@ -380,6 +390,7 @@ export function GuessOnlinePlay() {
     const { g: game, role: r, guesses: list, level: lv, friend: fr } = latest.current;
     if (!game?.winner || game.secret == null) return;
     const result = game.winner === 'draw' ? 'draw' : game.winner === r ? 'win' : 'lose';
+    let points: number | undefined;
     if (counted.current !== overKey) {
       counted.current = overKey;
       let seen = false;
@@ -390,12 +401,23 @@ export function GuessOnlinePlay() {
         /* count it */
       }
       if (!seen) {
-        recordResult('guessing', result, result === 'win' ? { best: game.me.tries } : undefined);
-        reportPlay({ game: 'guessing', mode: 'friend', result, level: lv, tries: game.me.tries });
+        const max = LEVELS[lv as LevelId]?.tries ?? game.me.tries;
+        points = finishRound({
+          game: 'guessing',
+          mode: 'friend',
+          result,
+          level: lv,
+          best: game.me.tries,
+          tries: game.me.tries,
+          triesLeft: result === 'win' ? Math.max(0, max - game.me.tries) : 0,
+          detail: game.me.found ? plural(game.me.tries, 'try', 'tries') : 'out of tries',
+          opponentName: fr,
+          room: code,
+        });
       }
       fx(result === 'win' ? 'win' : result === 'lose' ? 'lose' : 'tap');
     }
-    const outcome: GuessOutcome = { won: game.me.found, secret: game.secret, guesses: list, level: lv, online: { code, friend: fr, result } };
+    const outcome: GuessOutcome = { won: game.me.found, secret: game.secret, guesses: list, level: lv, points, online: { code, friend: fr, result } };
     const won = result === 'win' || (result === 'draw' && game.me.found);
     const t = window.setTimeout(() => navigate(`${GUESS}/${won ? 'won' : 'lost'}`, { state: outcome, replace: true }), 1400);
     return () => window.clearTimeout(t);

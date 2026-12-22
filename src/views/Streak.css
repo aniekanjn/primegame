@@ -1,0 +1,43 @@
+.s-Streak svg{overflow:visible}
+@keyframes Streak-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes Streak-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-Streak .shakeA{animation:Streak-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Streak .shakeB{animation:Streak-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-Streak{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-Streak a{color:#1B1830;text-decoration:none}
+.s-Streak a:hover{color:#1B1830}
+.s-Streak .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-Streak .press:active{transform:scale(.97)}
+@keyframes Streak-sheet{from{transform:translateY(100%)}}
+.s-Streak .sheet{animation:Streak-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Streak-fade{from{opacity:0}}
+.s-Streak .fade{animation:Streak-fade 240ms ease-out both}
+@keyframes Streak-wave2{50%{transform:rotate(24deg)}}
+.s-Streak .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:Streak-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Streak-rise{from{opacity:0;transform:translateY(12px)}}
+.s-Streak .rise{animation:Streak-rise 380ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Streak-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-Streak .blink{transform-box:fill-box;transform-origin:center;animation:Streak-blink 4s infinite}
+@keyframes Streak-bob{50%{transform:translateY(-5px)}}
+.s-Streak .bob{animation:Streak-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Streak-wave{50%{transform:rotate(-22deg)}}
+.s-Streak .wave{transform-box:fill-box;transform-origin:100% 100%;animation:Streak-wave 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Streak-pulse{0%{box-shadow:0 0 0 0 rgba(140,125,235,.55)}100%{box-shadow:0 0 0 8px rgba(140,125,235,0)}}
+.s-Streak .pulse{animation:Streak-pulse 1.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes Streak-zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+.s-Streak .zz{animation:Streak-zz 2.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes Streak-draw{from{stroke-dashoffset:1}}
+.s-Streak .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:Streak-draw 900ms 400ms cubic-bezier(.65,0,.35,1) both}
+@keyframes Streak-flick{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.05)}}
+.s-Streak .flick{transform-origin:50% 100%;animation:Streak-flick 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes Streak-today{0%,100%{box-shadow:0 0 0 0 rgba(183,172,250,.7)}50%{box-shadow:0 0 0 5px rgba(183,172,250,0)}}
+.s-Streak .today{animation:Streak-today 1.8s ease-out infinite}
+@keyframes Streak-stampin{0%{opacity:0;transform:scale(1.8) rotate(-12deg)}60%{opacity:1;transform:scale(.92) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+.s-Streak .stampin{animation:Streak-stampin 400ms 300ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Streak-burst{0%{opacity:0;transform:translateY(10px) scale(.8)}100%{opacity:1;transform:none}}
+.s-Streak .burst{animation:Streak-burst 360ms 450ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes Streak-sheet{from{transform:translateY(100%)}}
+.s-Streak .sheet{animation:Streak-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes Streak-fade{from{opacity:0}}
+.s-Streak .fade{animation:Streak-fade 240ms ease-out both}
+@media (prefers-reduced-motion: reduce){.s-Streak *, .s-Streak{animation:none!important;transition:none!important}}

@@ -20,4 +20,5 @@
 .s-Scores .rise{animation:Scores-rise 360ms cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.s-Scores *, .s-Scores{animation:none!important;transition:none!important}}
 
+
 .s-Scores .scroll > *{flex-shrink:0}

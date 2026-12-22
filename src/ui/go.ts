@@ -23,6 +23,12 @@ export const PATHS: Record<string, string> = {
   Walls: '/play/walls/game',
   'Walls-Online': '/play/walls/online',
   'Walls-Settings': '/play/walls/settings',
+  Leaderboard: '/leaderboard',
+  Points: '/points',
+  History: '/history',
+  'Guess-Leaders': '/leaderboard/guessing',
+  'X-Leaders': '/leaderboard/xo',
+  'Walls-Leaders': '/leaderboard/walls',
 };
 
 let navigate: (to: string) => void = () => undefined;

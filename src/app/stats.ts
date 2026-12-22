@@ -6,6 +6,7 @@
 
 import { getData } from './store/store';
 import { onlineConfigured, rpc } from './online/api';
+import { syncStreak } from './streak';
 
 export type PlayMode = 'solo' | 'computer' | 'friend' | 'phone';
 export interface Play {
@@ -14,6 +15,12 @@ export interface Play {
   result: 'win' | 'lose' | 'draw';
   level?: string;
   tries?: number;
+  /** For the server's points_for(...): Guessing tries not used, Walls walls not used and moves made. */
+  triesLeft?: number;
+  wallsLeft?: number;
+  moves?: number;
+  /** The room code of an online game: the server records both players as friends. */
+  room?: string;
 }
 
 const QUEUE_KEY = 'pg:stats-queue';
@@ -74,6 +81,10 @@ async function send(p: Play): Promise<boolean> {
       p_result: p.result,
       p_level: p.level ?? null,
       p_tries: p.tries ?? null,
+      p_tries_left: p.triesLeft ?? null,
+      p_walls_left: p.wallsLeft ?? null,
+      p_moves: p.moves ?? null,
+      p_room: p.room ?? null,
     });
     return true;
   } catch {
@@ -101,6 +112,7 @@ export async function ping(force = false): Promise<void> {
   try {
     await rpc('stats_ping', { ...w, p_place: place, p_installed: installed(), p_lifetime: lifetime() });
     await flush();
+    await syncStreak();
   } catch {
     /* offline: try again on the next tick */
   }

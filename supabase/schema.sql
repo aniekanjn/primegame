@@ -1171,6 +1171,262 @@ begin
   insert into push_sends(title, body, phones) values (left(p_title, 100), left(p_body, 300), greatest(coalesce(p_sent, 0), 0));
 end $$;
 
+-- =====================================================================
+-- Points, the daily streak, friends and leaderboards (spec Part 5).
+--
+-- points_for(...) is the same table as src/games/points.ts. stats_play works
+-- the points out here, so a phone can only say what happened, never how many
+-- points it earned. Each player gets at most 300 game points an hour.
+-- streak_claim(...) stores one row per player per local day. friends gets a
+-- pair of rows whenever an online room game ends. leaderboard(...) returns
+-- first names and avatars only, never ids. All tables are locked to the
+-- public key; only these functions read them.
+-- =====================================================================
+alter table plays add column if not exists points int not null default 0;
+alter table plays add column if not exists tries_left int;
+alter table plays add column if not exists walls_left int;
+alter table plays add column if not exists moves int;
+create index if not exists plays_player_created on plays(player_id, created_at desc);
+
+create table if not exists streak_days (
+  player_id uuid not null references players(id) on delete cascade,
+  day date not null,
+  streak int not null,
+  points int not null,
+  bonus int not null default 0,
+  created_at timestamptz not null default now(),
+  primary key (player_id, day)
+);
+create index if not exists streak_days_day on streak_days(day);
+
+create table if not exists friends (
+  player_id uuid not null references players(id) on delete cascade,
+  friend_id uuid not null references players(id) on delete cascade,
+  since timestamptz not null default now(),
+  primary key (player_id, friend_id)
+);
+
+alter table streak_days enable row level security;
+alter table friends enable row level security;
+revoke all on streak_days, friends from anon, authenticated;
+
+create or replace function points_for(p_game text, p_mode text, p_result text, p_level text,
+                                      p_tries_left int, p_walls_left int, p_moves int)
+returns int language plpgsql immutable set search_path = public, pg_catalog as $$
+declare
+  lv text := case when p_level in ('easy', 'medium', 'hard') then p_level else 'easy' end;
+  tries int := case when p_game = 'guessing' then 5 * greatest(coalesce(p_tries_left, 0), 0) else 0 end;
+  walls int := case when p_game = 'walls' then 3 * greatest(coalesce(p_walls_left, 0), 0) else 0 end;
+begin
+  if p_game not in ('guessing', 'xo', 'walls') or p_mode = 'phone' then return 0; end if;
+  if p_mode = 'friend' then
+    if p_result = 'win' then return (case when p_game = 'walls' then 35 else 25 end) + tries + walls; end if;
+    return case when p_result = 'draw' then 8 else 2 end;
+  end if;
+  if p_result = 'win' then
+    return case p_game
+             when 'guessing' then case lv when 'easy' then 10 when 'medium' then 20 else 30 end
+             when 'xo' then case lv when 'easy' then 10 when 'medium' then 20 else 30 end
+             else case lv when 'easy' then 15 when 'medium' then 30 else 45 end
+           end
+           + tries + walls
+           + case when p_game = 'walls' and coalesce(p_moves, 0) between 1 and 14 then 10 else 0 end;
+  end if;
+  if p_result = 'draw' then
+    return case when p_game = 'xo' and lv = 'hard' then 15 else 5 end;
+  end if;
+  return case when p_game = 'xo' then 1 else 2 end;
+end $$;
+
+-- A valid time zone name, else Lagos.
+create or replace function hub_tz(p_tz text) returns text
+language sql stable set search_path = public, pg_catalog as $$
+  select coalesce((select name from pg_timezone_names where name = p_tz limit 1), 'Africa/Lagos')
+$$;
+
+-- The new stats_play: the phone says what happened; the server decides the points.
+create or replace function stats_play(p_player uuid, p_name text, p_avatar int, p_game text, p_mode text,
+                                      p_result text, p_level text, p_tries int,
+                                      p_tries_left int, p_walls_left int, p_moves int, p_room text)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  lv text := case when p_level ~ '^[a-z]{1,10}$' then p_level else null end;
+  tl int := case when p_tries_left between 0 and 20 then p_tries_left else null end;
+  wl int := case when p_walls_left between 0 and 10 then p_walls_left else null end;
+  mv int := case when p_moves between 1 and 500 then p_moves else null end;
+  pts int;
+  r rooms%rowtype;
+begin
+  if p_player is null or not hub_game_known(p_game)
+     or p_mode not in ('solo', 'computer', 'friend', 'phone')
+     or p_result not in ('win', 'lose', 'draw') then
+    return;
+  end if;
+  perform stats_touch(p_player, p_name, p_avatar);
+  -- a real game takes a few seconds; ignore floods
+  if (select count(*) from plays where player_id = p_player and created_at > now() - interval '10 seconds') >= 4 then
+    return;
+  end if;
+  pts := points_for(p_game, p_mode, p_result, lv, tl, wl, mv);
+  -- at most 300 game points an hour
+  pts := least(pts, greatest(0, 300 - coalesce((select sum(points) from plays
+           where player_id = p_player and created_at > now() - interval '1 hour'), 0)))::int;
+  insert into plays(player_id, game_id, mode, result, level, tries, points, tries_left, walls_left, moves)
+    values (p_player, p_game, p_mode, p_result, lv,
+            case when p_tries between 0 and 100 then p_tries else null end, pts, tl, wl, mv);
+  -- online: both players become friends
+  if p_mode = 'friend' and p_room ~ '^[A-Za-z0-9]{4}$' then
+    select * into r from rooms where code = upper(p_room) and p_player in (host_id, guest_id) and guest_id is not null;
+    if found and exists (select 1 from players where id = r.host_id) and exists (select 1 from players where id = r.guest_id) then
+      insert into friends(player_id, friend_id) values (r.host_id, r.guest_id), (r.guest_id, r.host_id)
+        on conflict do nothing;
+    end if;
+  end if;
+end $$;
+
+-- Phones still on the old app: same, without the new details.
+create or replace function stats_play(p_player uuid, p_name text, p_avatar int, p_game text, p_mode text,
+                                      p_result text, p_level text, p_tries int)
+returns void language sql security definer set search_path = public as $$
+  select stats_play(p_player, p_name, p_avatar, p_game, p_mode, p_result, p_level, p_tries, null::int, null::int, null::int, null::text)
+$$;
+
+-- First open of a local day. Day N gives 5 × N points (50 from Day 10), Day 7 +50, Day 30 +300.
+create or replace function streak_claim(p_player uuid, p_day text, p_tz text, p_name text, p_avatar int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  tz text := hub_tz(p_tz);
+  today date := (now() at time zone tz)::date;
+  d date;
+  prev int;
+  n int;
+  pts int;
+  b int;
+  row streak_days%rowtype;
+begin
+  if p_player is null then return jsonb_build_object('error', 'player'); end if;
+  begin
+    d := p_day::date;
+  exception when others then
+    return jsonb_build_object('error', 'day');
+  end;
+  if d is null or abs(d - today) > 1 then return jsonb_build_object('error', 'day'); end if;
+  perform stats_touch(p_player, p_name, p_avatar);
+  -- already claimed this day, or a later one (a phone clock running ahead)
+  select * into row from streak_days where player_id = p_player and day >= d order by day desc limit 1;
+  if found then
+    return jsonb_build_object('day', row.streak, 'points', row.points, 'bonus', row.bonus, 'already', true);
+  end if;
+  select streak into prev from streak_days where player_id = p_player and day = d - 1;
+  n := coalesce(prev, 0) + 1;
+  pts := least(5 * n, 50);
+  b := case n when 7 then 50 when 30 then 300 else 0 end;
+  insert into streak_days(player_id, day, streak, points, bonus) values (p_player, d, n, pts, b)
+    on conflict do nothing;
+  return jsonb_build_object('day', n, 'points', pts, 'bonus', b, 'already', false);
+end $$;
+
+-- Rankings for one game ('all' | 'guessing' | 'xo' | 'walls'), time range ('week' | 'month' | 'year' | 'all'),
+-- who ('friends' | 'everyone') and order ('pts' | 'wins'). Top 50 plus the asking player's own row.
+create or replace function leaderboard(p_player uuid, p_game text, p_period text, p_scope text, p_rank text, p_tz text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  tz text := hub_tz(p_tz);
+  game text := case when p_game in ('all', 'guessing', 'xo', 'walls') then p_game else 'all' end;
+  period text := case when p_period in ('week', 'month', 'year', 'all') then p_period else 'week' end;
+  scope text := case when p_scope = 'everyone' then 'everyone' else 'friends' end;
+  by_wins boolean := p_rank = 'wins';
+  local_now timestamp := now() at time zone tz;
+  unit text := case period when 'week' then 'week' when 'month' then 'month' when 'year' then 'year' else null end;
+  start_local timestamp := case when unit is null then '-infinity'::timestamp else date_trunc(unit, local_now) end;
+  prev_local timestamp := case when unit is null then null else date_trunc(unit, local_now) - ('1 ' || unit)::interval end;
+  t_start timestamptz := case when unit is null then '-infinity'::timestamptz else start_local at time zone tz end;
+  t_prev timestamptz := case when prev_local is null then null else prev_local at time zone tz end;
+  top jsonb;
+  me jsonb;
+  prev_rank int;
+begin
+  with pool as (
+    select id from players where scope = 'everyone'
+    union select p_player from players where scope = 'friends' and id = p_player
+    union select friend_id from friends where scope = 'friends' and player_id = p_player
+  ), g as (
+    select p.player_id,
+           sum(p.points)::int as pts,
+           count(*) filter (where p.result = 'win')::int as wins,
+           count(*) filter (where p.result = 'draw')::int as draws,
+           min(case when p.result = 'win' and p.game_id = 'guessing' then p.tries end) as best_tries,
+           min(case when p.result = 'win' and p.game_id = 'walls' then coalesce(p.moves, p.tries) end) as best_moves,
+           max(p.created_at) as last_at
+    from plays p join pool l on l.id = p.player_id
+    where p.created_at >= t_start and p.mode <> 'phone' and (game = 'all' or p.game_id = game)
+    group by p.player_id
+  ), s as (
+    select sd.player_id, sum(sd.points + sd.bonus)::int as spts, max(sd.created_at) as last_at
+    from streak_days sd join pool l on l.id = sd.player_id
+    where game = 'all' and sd.day >= start_local::date
+    group by sd.player_id
+  ), rows as (
+    select l.id,
+           coalesce(g.pts, 0) + coalesce(s.spts, 0) as points,
+           coalesce(g.wins, 0) as wins, coalesce(g.draws, 0) as draws,
+           coalesce(s.spts, 0) as streak_points,
+           case game when 'guessing' then g.best_tries when 'walls' then g.best_moves else null end as best,
+           greatest(g.last_at, s.last_at) as last_at
+    from pool l left join g on g.player_id = l.id left join s on s.player_id = l.id
+    where l.id = p_player or scope = 'friends' or g.player_id is not null or s.player_id is not null
+  ), ranked as (
+    select r.*, pl.name, pl.avatar,
+           row_number() over (order by
+             case when by_wins then r.wins else r.points end desc,
+             case when by_wins then r.points else r.wins end desc,
+             r.last_at asc nulls last, pl.first_seen asc) as rank
+    from rows r join players pl on pl.id = r.id
+  )
+  select
+    coalesce((select jsonb_agg(jsonb_build_object('rank', rank, 'name', name, 'avatar', avatar, 'points', points,
+                'wins', wins, 'draws', draws, 'streakPoints', streak_points, 'best', best, 'me', id = p_player) order by rank)
+              from ranked where rank <= 50), '[]'::jsonb),
+    (select jsonb_build_object('rank', rank, 'name', name, 'avatar', avatar, 'points', points, 'wins', wins,
+            'draws', draws, 'streakPoints', streak_points, 'best', best) from ranked where id = p_player)
+  into top, me;
+
+  -- places moved since the last period (week/month/year): rank over the previous period alone
+  if t_prev is not null and me is not null then
+    with pool as (
+      select id from players where scope = 'everyone'
+      union select p_player from players where scope = 'friends' and id = p_player
+      union select friend_id from friends where scope = 'friends' and player_id = p_player
+    ), g as (
+      select p.player_id, sum(p.points)::int as pts, count(*) filter (where p.result = 'win')::int as wins, max(p.created_at) as last_at
+      from plays p join pool l on l.id = p.player_id
+      where p.created_at >= t_prev and p.created_at < t_start and p.mode <> 'phone' and (game = 'all' or p.game_id = game)
+      group by p.player_id
+    ), s as (
+      select sd.player_id, sum(sd.points + sd.bonus)::int as spts
+      from streak_days sd join pool l on l.id = sd.player_id
+      where game = 'all' and sd.day >= prev_local::date and sd.day < start_local::date
+      group by sd.player_id
+    ), r as (
+      select coalesce(g.player_id, s.player_id) as id, coalesce(g.pts, 0) + coalesce(s.spts, 0) as points,
+             coalesce(g.wins, 0) as wins, g.last_at
+      from g full join s on s.player_id = g.player_id
+    ), k as (
+      select id, row_number() over (order by
+               case when by_wins then wins else points end desc,
+               case when by_wins then points else wins end desc, last_at asc nulls last) as rank
+      from r
+    )
+    select rank into prev_rank from k where id = p_player;
+    if prev_rank is not null then
+      me := me || jsonb_build_object('change', prev_rank - (me ->> 'rank')::int);
+    end if;
+  end if;
+
+  return jsonb_build_object('rows', top, 'me', me, 'game', game, 'period', period, 'scope', scope,
+                            'rank', case when by_wins then 'wins' else 'pts' end);
+end $$;
+
 -- Only these are callable from the app (with the public "anon" key).
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function hub_create_room(text, uuid, text, jsonb) to anon, authenticated;
@@ -1183,6 +1439,9 @@ grant execute on function hub_next_round(text, uuid) to anon, authenticated;
 grant execute on function hub_leave_room(text, uuid) to anon, authenticated;
 grant execute on function stats_ping(uuid, text, int, text, boolean, jsonb) to anon, authenticated;
 grant execute on function stats_play(uuid, text, int, text, text, text, text, int) to anon, authenticated;
+grant execute on function stats_play(uuid, text, int, text, text, text, text, int, int, int, int, text) to anon, authenticated;
+grant execute on function streak_claim(uuid, text, text, text, int) to anon, authenticated;
+grant execute on function leaderboard(uuid, text, text, text, text, text) to anon, authenticated;
 grant execute on function founder_stats(text, text) to anon, authenticated;
 grant execute on function founder_change_pass(text, text) to anon, authenticated;
 grant execute on function push_subscribe(uuid, jsonb) to anon, authenticated;

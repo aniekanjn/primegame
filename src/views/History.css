@@ -1,0 +1,21 @@
+.s-History svg{overflow:visible}
+@keyframes History-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes History-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-History .shakeA{animation:History-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-History .shakeB{animation:History-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-History{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-History a{color:#1B1830;text-decoration:none}
+.s-History a:hover{color:#1B1830}
+@keyframes History-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-History .blink{transform-box:fill-box;transform-origin:center;animation:History-blink 4s infinite}
+@keyframes History-cheer{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
+.s-History .cheer{transform-box:fill-box;transform-origin:100% 100%;animation:History-cheer 1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes History-cheer2{0%,100%{transform:rotate(0)}50%{transform:rotate(16deg)}}
+.s-History .cheer2{transform-box:fill-box;transform-origin:0% 100%;animation:History-cheer2 1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes History-grow{from{transform:scaleY(.2);opacity:.3}}
+.s-History .tick{transform-origin:bottom;animation:History-grow 400ms cubic-bezier(.22,1,.36,1) both}
+@keyframes History-drop{from{opacity:0;transform:translateY(-24px) rotate(-12deg) scale(1.1)}}
+.s-History .drop{animation:History-drop 460ms cubic-bezier(.34,1.3,.64,1) both}
+@keyframes History-rise{from{opacity:0;transform:translateY(10px)}}
+.s-History .rise{animation:History-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion: reduce){.s-History *, .s-History{animation:none!important;transition:none!important}}

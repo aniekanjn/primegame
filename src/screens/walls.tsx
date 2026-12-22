@@ -33,9 +33,9 @@ import {
   type Wall,
 } from '../games/walls/logic';
 import { LEVELS, chooseAction, type Level } from '../games/walls/ai';
-import { markPlayed, recordResult, useData, useGameSettings } from '../app/store/store';
+import { markPlayed, useData, useGameSettings } from '../app/store/store';
 import { useFx, type Fx } from '../app/feedback';
-import { reportPlay } from '../app/stats';
+import { finishRound } from '../app/finish';
 import { useGameSettingsScreen } from './shared';
 import './walls.css';
 
@@ -450,6 +450,7 @@ export function WallsGame() {
     return saved ?? newMatch('computer', 'medium', board);
   });
   const [result, setResult] = useState(false);
+  const [pts, setPts] = useState<number | undefined>(undefined);
   const [pass, setPass] = useState<Side | null>(null);
   const ai = useRef<number | undefined>(undefined);
   const res = useRef<number | undefined>(undefined);
@@ -492,12 +493,24 @@ export function WallsGame() {
     const won = g.winner === 'a';
     setM((cur) => ({ ...cur, score: { ...cur.score, [g.winner as Side]: cur.score[g.winner as Side] + 1 } }));
     if (computer) {
-      recordResult('walls', won ? 'win' : 'lose', won ? { best: g.turns.a, wallsLeft: g.left.a } : undefined);
-      reportPlay({ game: 'walls', mode: 'computer', result: won ? 'win' : 'lose', level: m.level, tries: g.turns.a });
+      const away = stepsLeft(g, 'a');
+      setPts(
+        finishRound({
+          game: 'walls',
+          mode: 'computer',
+          result: won ? 'win' : 'lose',
+          level: m.level,
+          best: g.turns.a,
+          tries: g.turns.a,
+          moves: g.turns.a,
+          wallsLeft: won ? g.left.a : 0,
+          detail: won ? `${g.turns.a} ${g.turns.a === 1 ? 'move' : 'moves'}` : `${away} ${away === 1 ? 'square' : 'squares'} away`,
+        }),
+      );
       fx(won ? 'win' : 'lose');
       fx(won ? 'buzz-tap' : 'buzz-error');
     } else {
-      reportPlay({ game: 'walls', mode: 'phone', result: 'win' });
+      finishRound({ game: 'walls', mode: 'phone', result: 'win' });
       fx('win');
     }
     res.current = window.setTimeout(() => setResult(true), RESULT_MS);
@@ -524,7 +537,7 @@ export function WallsGame() {
 
   const youName = computer ? name : name;
   if (result && g.winner) {
-    return <ResultScreen g={g} me="a" youName={youName} themName={themName} round={m.round} score={m.score} computer={computer} phone={!computer} on={{ Again: again, Change: change }} />;
+    return <ResultScreen g={g} me="a" youName={youName} themName={themName} round={m.round} score={m.score} computer={computer} phone={!computer} pts={pts} on={{ Again: again, Change: change }} />;
   }
   const overText = g.winner
     ? computer
@@ -572,6 +585,7 @@ export function ResultScreen({
   computer,
   phone,
   online,
+  pts,
   on,
 }: {
   g: Game;
@@ -583,6 +597,7 @@ export function ResultScreen({
   computer?: boolean;
   phone?: boolean;
   online?: boolean;
+  pts?: number;
   on: Record<string, () => void>;
 }) {
   const winner = g.winner as Side;
@@ -609,7 +624,7 @@ export function ResultScreen({
           ...common,
           title: phone ? `${winName} made it across!` : 'You made it across!',
           sub,
-          badge: phone ? `+1 for ${winName}` : '+1 win',
+          badge: phone ? `+1 for ${winName}` : pts !== undefined ? `+${pts} pts` : '+1 win',
           board: <FinalBoard g={g} flip={me === 'b'} mark={{ side: winner, color: '#2BB463' }} />,
         }}
       />
@@ -708,6 +723,7 @@ export function WallsOnlinePlay() {
   const player = d.profile.deviceId;
   const { state, refresh } = useRoom<WallsRoomView>(code, player, 700);
   const [result, setResult] = useState(false);
+  const [pts, setPts] = useState<number | undefined>(undefined);
   const [pending, setPending] = useState<Game | null>(null);
   const counted = useRef('');
   const view = state?.game;
@@ -749,8 +765,20 @@ export function WallsOnlinePlay() {
         /* count it */
       }
       if (!seen) {
-        recordResult('walls', won ? 'win' : 'lose', won ? { best: view.turns[me], wallsLeft: view.left[me] } : undefined);
-        reportPlay({ game: 'walls', mode: 'friend', result: won ? 'win' : 'lose', tries: view.turns[me] });
+        setPts(
+          finishRound({
+            game: 'walls',
+            mode: 'friend',
+            result: won ? 'win' : 'lose',
+            best: view.turns[me],
+            tries: view.turns[me],
+            moves: view.turns[me],
+            wallsLeft: won ? view.left[me] : 0,
+            detail: won ? `${view.turns[me]} ${view.turns[me] === 1 ? 'move' : 'moves'}` : `${friendRef.current} got there first`,
+            opponentName: friendRef.current,
+            room: code,
+          }),
+        );
       }
       fx(won ? 'win' : 'lose');
     }
@@ -774,6 +802,7 @@ export function WallsOnlinePlay() {
         round={state?.round ?? 1}
         score={mine}
         online
+        pts={pts}
         on={{
           Again: () => {
             setResult(false);

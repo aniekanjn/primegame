@@ -1,0 +1,44 @@
+.s-XLeaders svg{overflow:visible}
+.s-XLeaders{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-XLeaders a{color:#1B1830;text-decoration:none}
+.s-XLeaders a:hover{color:#1B1830}
+.s-XLeaders button{font-family:inherit;cursor:pointer}
+.s-XLeaders .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-XLeaders .press:active{transform:scale(.97)}
+@keyframes XLeaders-rise{from{opacity:0;transform:translateY(10px)}}
+.s-XLeaders .rise{animation:XLeaders-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XLeaders-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-XLeaders .blink{transform-box:fill-box;transform-origin:center;animation:XLeaders-blink 4s infinite}
+@keyframes XLeaders-bob{50%{transform:translateY(-6px)}}
+.s-XLeaders .bob{animation:XLeaders-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLeaders-wave{50%{transform:rotate(-24deg)}}
+.s-XLeaders .wave{transform-box:fill-box;transform-origin:100% 100%;animation:XLeaders-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLeaders-wave2{50%{transform:rotate(24deg)}}
+.s-XLeaders .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:XLeaders-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLeaders-draw{from{stroke-dashoffset:1}}
+.s-XLeaders .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:XLeaders-draw 260ms cubic-bezier(.65,0,.35,1) both}
+@keyframes XLeaders-strike{from{stroke-dashoffset:1}}
+.s-XLeaders .strike{stroke-dasharray:1;stroke-dashoffset:0;animation:XLeaders-strike 420ms 250ms cubic-bezier(.65,0,.35,1) both}
+@keyframes XLeaders-hot{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.05)}}
+.s-XLeaders .hotcell{animation:XLeaders-hot 700ms 500ms cubic-bezier(.34,1.4,.64,1) 2 both}
+@keyframes XLeaders-sheet{from{transform:translateY(100%)}}
+.s-XLeaders .sheet{animation:XLeaders-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XLeaders-fade{from{opacity:0}}
+.s-XLeaders .fade{animation:XLeaders-fade 240ms ease-out both}
+@keyframes XLeaders-pop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-XLeaders .pop{animation:XLeaders-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XLeaders-dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-8px) rotate(-4deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-8px) rotate(4deg)}}
+.s-XLeaders .dance{animation:XLeaders-dance 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLeaders-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.s-XLeaders .dot{animation:XLeaders-dot 1.1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLeaders-scan{0%,15%{transform:translateX(-3px)}35%,60%{transform:translateX(3px)}80%,100%{transform:translateX(-3px)}}
+.s-XLeaders .scan{animation:XLeaders-scan 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLeaders-crown{0%,100%{transform:translate(-50%,0) rotate(-8deg)}50%{transform:translate(-50%,-4px) rotate(6deg)}}
+.s-XLeaders .crown{animation:XLeaders-crown 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes XLeaders-popin{from{opacity:0;transform:translateY(-6px) scale(.96)}}
+.s-XLeaders .pop{transform-origin:top right;animation:XLeaders-popin 160ms cubic-bezier(.22,1,.36,1) both}
+@keyframes XLeaders-twinkle{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
+.s-XLeaders .twinkle{animation:XLeaders-twinkle 2.2s ease-in-out infinite}
+@keyframes XLeaders-grow{from{transform:scaleY(0)}}
+.s-XLeaders .grow{transform-origin:bottom;animation:XLeaders-grow 520ms cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion: reduce){.s-XLeaders *, .s-XLeaders{animation:none!important;transition:none!important}}

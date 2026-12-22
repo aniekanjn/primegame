@@ -14,6 +14,9 @@ import { validateName } from '../app/validate';
 import { useFx } from '../app/feedback';
 import { setNotify, useNotifyOn } from '../app/notify';
 import { GAME_IDS } from '../games/registry';
+import { StreakSheet, homeStreakVals, recentRows, useDailyStreak } from './points';
+import { useBoard } from '../app/leaders';
+import { weekPoints } from '../app/store/store';
 
 export function greeting(now = new Date()): string {
   const h = now.getHours();
@@ -74,9 +77,13 @@ export function Home() {
   const fx = useFx();
   const on = useNotifyOn();
   const [open, setOpen] = useState(false);
+  const streak = useDailyStreak();
   return (
     <HomeView
       v={{
+        ...homeStreakVals(d),
+        on: { Streak: streak.show },
+        overlay: streak.open ? <StreakSheet onClose={streak.hide} /> : null,
         greeting: greeting(),
         name: d.profile.name ?? '',
         avatar: d.profile.avatar,
@@ -108,9 +115,6 @@ export function Home() {
 /** 7 · Scores */
 export function Scores() {
   const d = useData();
-  const g = d.games.guessing?.scores;
-  const x = d.games.xo?.scores;
-  const w = d.games.walls?.scores;
   let played = 0;
   let won = 0;
   for (const s of Object.values(d.games)) {
@@ -125,17 +129,17 @@ export function Scores() {
     d: i * 12 + 'ms',
   }));
   const got = STAMP_IDS.map((id) => d.stamps.includes(id));
+  const { board } = useBoard({ game: 'all', period: 'week', scope: 'friends', rank: 'pts' });
+  const me = board?.me;
+  const lbSub = me ? `#${me.rank} with friends · ${me.points.toLocaleString('en-US')} pts` : `${weekPoints(d).toLocaleString('en-US')} pts this week`;
   return (
     <ScoresView
       v={{
         rate,
         ticks,
-        best: g?.best ?? '–',
-        gWon: g?.won ?? 0,
-        xDraws: x?.draws ?? 0,
-        xWon: x?.won ?? 0,
-        wBest: w?.best ?? '–',
-        wWon: w?.won ?? 0,
+        lbSub,
+        recent: recentRows(d),
+        noRecent: d.history.length === 0,
         got,
         gotCount: got.filter(Boolean).length,
       }}

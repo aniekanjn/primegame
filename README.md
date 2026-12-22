@@ -60,9 +60,45 @@ Motion setting stop every animation.
 1. Port its design screens into `src/views/`, add its rules under `src/games/<id>/` and its
    screens in `src/screens/<id>.tsx`, then add the routes in `src/app/App.tsx`.
 2. Add its id to `GameId` in `src/games/types.ts` and one entry to `src/games/registry.ts`.
-3. Call `recordResult(id, 'win' | 'lose' | 'draw')` when a round ends.
+3. Call `finishRound({ game: id, mode, result, … })` from `src/app/finish.ts` when a round ends,
+   and add the game's rows to `pointsFor` in `src/games/points.ts` and `points_for` in the schema.
 4. Online play: add `<id>_*` functions to `supabase/schema.sql`, add the id to `hub_game_known`
    and one line to each `case` in the `hub_*` functions, then run the file in Supabase.
+
+## Points, daily streak and leaderboards
+
+Every finished round earns points (the table is on the app's **How points work** page):
+
+| Game | Win | Extra | Draw · loss |
+|---|---|---|---|
+| Guessing | Easy 10 · Normal 20 · Hard 30 | +5 a try not used | out of tries 2 |
+| XO | Easy 10 · Medium 20 | | draw with Hard 15, other draw 5 · loss 1 |
+| Walls | Easy 15 · Medium 30 · Hard 45 | +3 a wall not used, +10 under 15 moves | loss 2 |
+| Online with a friend | Guessing or XO 25 · Walls 35 | try and wall bonuses | draw 8 · loss 2 |
+| Two players on one phone | 0 | | 0 |
+
+At most 300 game points an hour per player. Opening the app each day adds to the **daily
+streak**: Day N gives 5 × N points (50 a day from Day 10), plus 50 on Day 7 and 300 on Day 30.
+Miss a day and it starts again from Day 1. The "Day N!" pop-up shows once a day over Home.
+
+- `src/games/points.ts`: `pointsFor` and `streakPoints` (tested in `points.test.ts`).
+- `src/app/finish.ts`: `finishRound` saves the round on the phone (scores, stamps, the last 200
+  games for Recent games and All your games, points) and reports it to the server.
+- `src/app/streak.ts`: sends the day's streak to the server; offline days are sent later.
+- `src/app/leaders.ts`: leaderboards, kept for 60 seconds on the phone.
+
+On the server (`supabase/schema.sql`) the phone only says what happened; the server works out
+the points itself, so nobody can send a made-up score:
+
+- `points_for(...)`: the same table as `pointsFor` (a test checks both agree on every case).
+- `stats_play(...)`: stores each game with its points in `plays.points`, and when an online
+  game ends records both players in `friends`.
+- `streak_claim(player, day, time zone, …)`: one row per player per day in `streak_days`.
+- `leaderboard(player, game, period, scope, rank, time zone)`: the top 50 plus your own place,
+  for all games or one, this week (from Monday) / month / year / all time, friends or everyone,
+  by points or by wins. It returns first names and avatars only.
+
+`streak_days` and `friends` are locked like the other tables: only these functions read them.
 
 ## Play with a friend
 Runs on a free Supabase project. Its connection details are in `.env.production` (public by
