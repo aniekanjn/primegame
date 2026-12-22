@@ -1,6 +1,8 @@
 /* Page frame for the 390-wide design. main.tsx sets --z (scale to the phone's
    width), --sh (screen height in design px) and --ts (text size). */
 html, body { margin: 0; padding: 0; background: #FFFFFF; }
+/* frame.ts: lifts the design's empty status-bar strip off the top (or pushes below a notch). */
+body { margin-top: var(--lift, 0px); }
 body {
   font-family: Inter, system-ui, sans-serif;
   color: #1B1830;
@@ -8,7 +10,9 @@ body {
   -webkit-text-size-adjust: 100%;
   overscroll-behavior-y: none;
 }
-#root { width: 390px; margin: 0 auto; zoom: var(--z, 1); position: relative; }
+#root { width: 390px; margin: 0 auto; zoom: var(--z, 1); position: relative; overflow-x: clip; }
+/* Drawings may poke past their box; never let that make the page wider than the phone (it would zoom out). */
+html, body { overflow-x: clip; }
 #root a { color: #1B1830; text-decoration: none; }
 #root button, #root input { font-family: inherit; color: inherit; }
 #root button { cursor: pointer; }

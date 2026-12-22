@@ -1,9 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { useData } from './store/store';
 import { setNavigator } from '../ui/go';
-import { applySettings } from '../ui/frame';
+import { applySettings, fitRoute } from '../ui/frame';
 import { setPlace, startStats } from './stats';
+import { setUpdateCalm } from './update';
 import { Founder } from '../screens/founder';
 import { InstallSheet } from '../ui/InstallSheet';
 import { Home, NameScreen, Scores, Settings, Splash, Welcome } from '../screens/app';
@@ -35,7 +36,9 @@ function Shell() {
   useEffect(() => setNavigator((to) => navigate(to)), [navigate]);
   useEffect(() => applySettings(d.settings), [d.settings]);
   useEffect(() => startStats(), []);
+  useLayoutEffect(() => fitRoute(pathname), [pathname]);
   useEffect(() => setPlace(pathname), [pathname]);
+  useEffect(() => setUpdateCalm(pathname), [pathname]);
   useEffect(() => {
     window.scrollTo(0, 0);
     // Keep the home address as /<repo>/ (with the slash) so it stays inside the offline cache's scope.

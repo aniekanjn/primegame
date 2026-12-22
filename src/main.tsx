@@ -13,15 +13,16 @@ import '@fontsource/caveat/latin-600.css';
 import '@fontsource/caveat/latin-700.css';
 import './ui/app.css';
 import { initStore } from './app/store/store';
-import { applySettings, fitScreen } from './ui/frame';
+import { applySettings, startFitting } from './ui/frame';
 import './app/install'; // catch the browser's install event before anything renders
+import { startUpdates } from './app/update';
 import App from './app/App';
 
+document.documentElement.dataset.build = __BUILD__;
 const data = initStore();
 applySettings(data.settings);
-fitScreen();
-window.addEventListener('resize', fitScreen);
-window.visualViewport?.addEventListener('resize', fitScreen);
+startFitting();
+startUpdates();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -28,6 +28,16 @@ button that opens the phone's own install dialog. iPhone gets the Share → Add 
 link in Chrome or Safari first. It stops for good once the phone has the app, or after **I already
 have it**. Code: `src/app/install.ts` and `src/ui/InstallSheet.tsx`.
 
+**Updates arrive by themselves.** Nobody needs to reinstall. The app looks for a new version every
+time it opens or comes back to the front (and every 30 minutes), and switches to it on a calm screen
+(Home, Scores, Settings, a game's start page), never in the middle of a game or a room. Only the
+home-screen icon and name are fixed by the phone at install time (iPhone). `<html data-build>` shows
+which build a phone runs. Code: `src/app/update.ts`.
+
+**Fits every screen.** `src/ui/frame.ts` scales the 390-wide design to the phone's width, or a touch
+smaller when the phone is too short, so nothing is cut off. The empty status-bar strip at the top of
+the mock-ups is lifted off, the iPhone home bar is kept clear, and Home's game list scrolls.
+
 ## Hosting
 Every push to `main` runs the tests, builds the app and publishes it with GitHub Pages
 (`.github/workflows/deploy.yml`).

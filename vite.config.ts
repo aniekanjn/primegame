@@ -21,13 +21,19 @@ function spaFallback(): Plugin {
   };
 }
 
+// Which build this is (shown as <html data-build>): the commit on GitHub, else the time.
+const BUILD = (process.env.GITHUB_SHA || '').slice(0, 7) || process.env.BUILD_ID || new Date().toISOString().slice(0, 16);
+
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(BUILD) },
   // GitHub Pages serves the app from /<repo>/; the deploy workflow sets BASE_PATH.
   base: process.env.BASE_PATH || '/',
   plugins: [
     react(),
     VitePWA({
+      // New versions take over by themselves; src/app/update.ts looks for them and reloads on a calm screen.
       registerType: 'autoUpdate',
+      injectRegister: false,
       includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon-64.png'],
       manifest: {
         // Same id as the old Prime app, so phones that installed it get this update.
@@ -52,6 +58,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         globIgnores: ['**/404.html'],
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallback: 'index.html',
         // push notifications ("a new game just woke up")
         importScripts: ['push-sw.js'],

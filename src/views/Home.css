@@ -29,3 +29,6 @@
 @keyframes Home-draw{from{stroke-dashoffset:1}}
 .s-Home .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:Home-draw 900ms 400ms cubic-bezier(.65,0,.35,1) both}
 @media (prefers-reduced-motion: reduce){.s-Home *, .s-Home{animation:none!important;transition:none!important}}
+.s-Home .scroll{overscroll-behavior:contain;scrollbar-width:none}
+.s-Home .scroll::-webkit-scrollbar{display:none}
+.s-Home .scroll > *{flex-shrink:0}

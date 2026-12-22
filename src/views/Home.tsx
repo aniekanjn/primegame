@@ -194,7 +194,7 @@ export function HomeView({ v }: { v: any }) {
   const cards: Record<string, ReactElement> = { guessing, xo, walls }
   return (
     <div style={{width: "390px", height: "var(--sh)", boxSizing: "border-box", background: "#FFFFFF", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative"}} className="s-Home">
-      <div style={{flex: "1", display: "flex", flexDirection: "column", gap: "18px", padding: "56px 20px 20px"}}>
+      <div className="scroll" style={{flex: "1", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "18px", padding: "56px 20px 20px"}}>
         <div style={{display: "flex", alignItems: "center", justifyContent: "space-between"}}>
           <div style={{display: "flex", flexDirection: "column", gap: "2px"}}>
             <span style={{fontSize: 'calc(14px * var(--ts, 1))', color: "#6B6785"}}>
