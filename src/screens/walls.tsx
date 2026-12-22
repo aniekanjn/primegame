@@ -1,5 +1,6 @@
 // Walls: W1 Who to play, W2 How to play, W3 Playing (computer or one phone),
 // W4/W5 result screens, W6 Play online, W7 Settings, plus the online game.
+import { LobbyCard } from '../ui/GameCard';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { WallsStartView } from '../views/WallsStart';
@@ -9,8 +10,10 @@ import { WallsWinView } from '../views/WallsWin';
 import { WallsLoseView } from '../views/WallsLose';
 import { WallsSettingsView } from '../views/WallsSettings';
 import { WallsOnlineView } from '../views/WallsOnline';
-import { rooms } from '../app/online/api';
+import { rooms, type RoomState } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
+import { useLive, type LiveRoom } from '../app/online/live';
+import { WallsLiveView } from '../views/WallsLive';
 import { common, useHostRoom, useJoin, useShare } from './online';
 import {
   BOARD_SIZES,
@@ -33,7 +36,7 @@ import {
   type Wall,
 } from '../games/walls/logic';
 import { LEVELS, chooseAction, type Level } from '../games/walls/ai';
-import { markPlayed, useData, useGameSettings } from '../app/store/store';
+import { at, markPlayed, useData, useGameSettings } from '../app/store/store';
 import { useFx, type Fx } from '../app/feedback';
 import { finishRound } from '../app/finish';
 import { LeaveSheet, useBackGuard } from '../ui/LeaveSheet';
@@ -707,6 +710,7 @@ export function WallsOnline() {
         ...share,
         ...j,
         colorLabel: 'You are lavender',
+        overlay: <LobbyCard />,
         on: { Join: () => void j.submit() },
       }}
     />
@@ -745,7 +749,8 @@ export function WallsOnlinePlay() {
   const fx = useFx();
   const d = useData();
   const player = d.profile.deviceId;
-  const { state, refresh } = useRoom<WallsRoomView>(code, player, 700);
+  const { state: raw, refresh } = useRoom<WallsRoomView>(code, player, 700);
+  const state = raw as (RoomState<WallsRoomView> & LiveRoom) | null;
   const [result, setResult] = useState(false);
   const [pts, setPts] = useState<number | undefined>(undefined);
   const [pending, setPending] = useState<Game | null>(null);
@@ -753,25 +758,37 @@ export function WallsOnlinePlay() {
   const view = state?.game;
   const status = state?.status;
   const role = state?.role;
-  const friendRef = useRef('Friend');
+  const friendRef = useRef('friend');
   const named = role === 'host' ? state?.guest_name : state?.host_name;
   if (named) friendRef.current = named;
-  const friend = friendRef.current;
-  const hadFriend = useRef(false);
-  if (state?.guest_name) hadFriend.current = true;
-  const gone = !!state && (!state.exists || status === 'cancelled' || state.member === false || (role === 'host' && !state.guest_name && hadFriend.current));
+  const friend = at(friendRef.current);
+  const cancelled = !!state && (!state.exists || status === 'cancelled' || state.member === false);
   useEffect(() => markPlayed('walls'), []);
 
   const me: Side = view?.my_side ?? (role === 'guest' ? 'b' : 'a');
   // until the room loads, show an empty board of this phone's size
   const g = pending ?? (view?.pos ? toGame(view) : newGame(board));
+  const live = useLive({
+    game: 'walls',
+    code,
+    player,
+    state,
+    refresh,
+    mineToMove: status === 'playing' && g.turn === me && !g.winner,
+    midRound: status === 'playing',
+    lobby: WALLS + '/online',
+    navigate,
+  });
+  const gone = cancelled || live.friendGone;
+  useBackGuard(status === 'playing' && !live.friendLeft, live.openLeave);
   const ui = usePlayUi(`${state?.round}:${g.turns.a + g.turns.b}:${g.turn}`);
   const score = state?.score;
   const mine: Record<Side, number> =
     me === 'b' ? { b: score?.guest ?? 0, a: score?.host ?? 0 } : { a: score?.host ?? 0, b: score?.guest ?? 0 };
 
   // Count each finished round once, then show the result after 1.1 s.
-  const finished = status === 'finished' && !!view?.won;
+  // a round ends when a piece gets across, or by a timeout or a friend leaving (then only 'winner' is set)
+  const finished = status === 'finished' && !!(view?.won || view?.winner);
   useEffect(() => {
     if (!finished || !view) {
       setResult(false);
@@ -780,7 +797,7 @@ export function WallsOnlinePlay() {
     const key = `${code}:${state?.round}`;
     if (counted.current !== key) {
       counted.current = key;
-      const won = view.won === me;
+      const won = view.won ? view.won === me : view.winner === role;
       let seen = false;
       try {
         seen = sessionStorage.getItem('pw:' + key) === '1';
@@ -794,12 +811,14 @@ export function WallsOnlinePlay() {
             game: 'walls',
             mode: 'friend',
             result: won ? 'win' : 'lose',
-            best: view.turns[me],
+            best: view.won ? view.turns[me] : undefined, // a timeout win isn't a fastest crossing
             tries: view.turns[me],
             moves: view.turns[me],
             wallsLeft: won ? view.left[me] : 0,
-            detail: won ? `${view.turns[me]} ${view.turns[me] === 1 ? 'move' : 'moves'}` : `${friendRef.current} got there first`,
+            detail: won ? `${view.turns[me]} ${view.turns[me] === 1 ? 'move' : 'moves'}` : `${at(friendRef.current)} got there first`,
             opponentName: friendRef.current,
+            opponentAvatar: live.friendAvatar,
+            stat: (WALLS_FOR[view.n as BoardSize] ?? 0) - view.left[me],
             room: code,
           }),
         );
@@ -811,17 +830,17 @@ export function WallsOnlinePlay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished, code, state?.round, me]);
 
-  const leave = () => {
+  const toLobby = () => {
     void rooms.leave(code, player).catch(() => undefined);
-    navigate(WALLS);
+    navigate(WALLS + '/online', { replace: true, state: { card: true } });
   };
 
-  if (result && finished && view && !gone) {
+  if (result && finished && view && !gone && !live.sheetBlocked) {
     return (
       <ResultScreen
         g={toGame(view)}
         me={me}
-        youName={d.profile.name ?? 'You'}
+        youName={at(d.profile.username ?? d.profile.name)}
         themName={friend}
         round={state?.round ?? 1}
         score={mine}
@@ -832,7 +851,7 @@ export function WallsOnlinePlay() {
             setResult(false);
             void rooms.nextRound(code, player).then(refresh).catch(() => undefined);
           },
-          Change: leave,
+          Change: toLobby,
         }}
       />
     );
@@ -853,8 +872,8 @@ export function WallsOnlinePlay() {
     setPending(null);
   };
 
-  let waitingText = `${friend} is thinking`;
-  if (gone) waitingText = `${friend} left the game`;
+  let waitingText = `${friend}’s move`;
+  if (gone) waitingText = cancelled ? 'The room closed' : `${friend} left the game`;
   else if (!state) waitingText = 'Connecting…';
   else if (status === 'waiting' || status === 'ready') waitingText = `Starting with ${friend}…`;
   const overText = g.winner ? (g.winner === me ? { text: 'You made it across!', good: true } : { text: `${friend} got there first`, good: false }) : undefined;
@@ -863,19 +882,19 @@ export function WallsOnlinePlay() {
       g,
       me,
       actor: myTurn ? me : null,
-      youName: d.profile.name ?? 'You',
+      youName: at(d.profile.username ?? d.profile.name),
       themName: friend,
       waiting: playing && !myTurn && !pending && !g.winner,
       waitingText,
       overText,
       onAct: (side, a) => void act(side, a),
-      // there is no restart in an online game: this button leaves it
-      restart: leave,
-      restartLabel: 'Leave the game',
-      back: leave,
+      // no Undo or Restart online
+      restart: () => undefined,
+      restartLabel: '',
+      back: live.vals.askLeave,
       fx,
     },
     ui,
   );
-  return <WallsView v={{ ...v, thinking: v.thinking || (!myTurn && !gone && !g.winner && !!state && status !== 'playing') }} />;
+  return <WallsLiveView v={{ ...v, ...live.vals, thinking: v.thinking || (!myTurn && !gone && !g.winner && !!state && status !== 'playing') }} />;
 }

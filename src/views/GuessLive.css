@@ -1,0 +1,37 @@
+.s-GuessLive svg{overflow:visible}
+@keyframes GuessLive-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes GuessLive-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-GuessLive .shakeA{animation:GuessLive-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-GuessLive .shakeB{animation:GuessLive-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-GuessLive{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-GuessLive a{color:#1B1830;text-decoration:none}
+.s-GuessLive a:hover{color:#1B1830}
+.s-GuessLive button{font-family:inherit;cursor:pointer}
+.s-GuessLive .press{transition:transform 120ms cubic-bezier(.22,1,.36,1),background-color 150ms}
+.s-GuessLive .press:active{transform:scale(.94)}
+.s-GuessLive .key:hover{background:#EEEAFE}
+@keyframes GuessLive-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-GuessLive .blink{transform-box:fill-box;transform-origin:center;animation:GuessLive-blink 4s infinite}
+@keyframes GuessLive-bob{50%{transform:translateY(-4px)}}
+.s-GuessLive .bob{animation:GuessLive-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+.s-GuessLive .look{transition:transform 260ms cubic-bezier(.65,0,.35,1)}
+.s-GuessLive .tick{transition:background-color 300ms cubic-bezier(.65,0,.35,1)}
+@keyframes GuessLive-pop{from{opacity:0;transform:translateY(6px) scale(.94)}}
+.s-GuessLive .pop{animation:GuessLive-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessLive-spark{0%{opacity:0;transform:scale(.3)}50%{opacity:1}100%{opacity:0;transform:scale(1.2) rotate(40deg)}}
+.s-GuessLive .spark{transform-box:fill-box;transform-origin:center;animation:GuessLive-spark 1.2s cubic-bezier(.22,1,.36,1) infinite}
+@media (prefers-reduced-motion: reduce){.s-GuessLive *, .s-GuessLive{animation:none!important;transition:none!important}}
+@keyframes GuessLive-floatup{0%{opacity:0;transform:translateY(14px) scale(.4)}18%{opacity:1;transform:translateY(0) scale(1.15)}30%{transform:scale(1)}80%{opacity:1;transform:translateY(-10px)}100%{opacity:0;transform:translateY(-34px)}}
+.s-GuessLive .floatup{animation:GuessLive-floatup 2.6s cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessLive-ksheet{from{transform:translateY(100%)}}
+.s-GuessLive .ksheet{animation:GuessLive-ksheet 320ms cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessLive-kfade{from{opacity:0}}
+.s-GuessLive .kfade{animation:GuessLive-kfade 220ms ease-out both}
+@keyframes GuessLive-kpop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-GuessLive .kpop{animation:GuessLive-kpop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes GuessLive-kpulse{50%{opacity:.35}}
+.s-GuessLive .kpulse{animation:GuessLive-kpulse 1.4s ease-in-out infinite}
+@keyframes GuessLive-urgent{50%{transform:scale(1.07)}}
+.s-GuessLive .urgent{animation:GuessLive-urgent 1s cubic-bezier(.65,0,.35,1) infinite}
+@media (prefers-reduced-motion: reduce){.s-GuessLive .floatup{animation:GuessLive-fade 2.6s linear both!important}}
+@keyframes GuessLive-fade{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}

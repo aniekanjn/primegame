@@ -1,5 +1,6 @@
 // Play with a friend: make a room code, share it, or join a friend's code.
 // Used by 6 · Play with a friend (Room), G7 · Guessing online and X9 · XO online.
+import { LobbyCard } from '../ui/GameCard';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { NetError, onlineConfigured, rooms } from '../app/online/api';
@@ -233,6 +234,7 @@ export function GuessOnline() {
         ...share,
         ...j,
         levelLine: `${name} · ${level.min}–${level.max}`,
+        overlay: <LobbyCard />,
         on: { Join: () => void j.submit() },
       }}
     />
@@ -251,6 +253,7 @@ export function XoOnline() {
         ...share,
         ...j,
         mark: 'X',
+        overlay: <LobbyCard />,
         on: { Join: () => void j.submit() },
       }}
     />

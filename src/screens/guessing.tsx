@@ -10,13 +10,15 @@ import { GuessWinView } from '../views/GuessWin';
 import { GuessLoseView } from '../views/GuessLose';
 import { GuessSettingsView } from '../views/GuessSettings';
 import { LEVELS, LEVEL_IDS, compare, type GuessResult, type Level, type LevelId } from '../games/guessing/logic';
-import { getData, markPlayed, useData, useGameSettings } from '../app/store/store';
+import { at, getData, markPlayed, useData, useGameSettings } from '../app/store/store';
 import { useFx } from '../app/feedback';
 import { finishRound } from '../app/finish';
 import { useBackGuard } from '../ui/LeaveSheet';
 import { markUnfinished } from '../app/session';
-import { rooms } from '../app/online/api';
+import { rooms, type RoomState } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
+import { useLive, type LiveRoom } from '../app/online/live';
+import { GuessLiveView } from '../views/GuessLive';
 import { useGameSettingsScreen } from './shared';
 
 export const GUESS = '/play/guessing';
@@ -368,20 +370,22 @@ export function GuessOnlinePlay() {
   const d = useData();
   const player = d.profile.deviceId;
   const { settings } = useGameSettings('guessing', { level: 'easy' as LevelId, hints: true });
-  const { state, refresh } = useRoom<GuessView>(code, player);
+  const { state: raw, refresh } = useRoom<GuessView>(code, player);
+  const state = raw as (RoomState<GuessView> & LiveRoom) | null;
   const [guess, setGuess] = useState('');
   const [err, setErr] = useState({ text: '', n: 0 });
-  const [quit, setQuit] = useState(false);
-  const [gone, setGone] = useState(false);
+  const [closed, setClosed] = useState(false);
   const busy = useRef(false);
   const counted = useRef('');
   const g = state?.game;
   const status = state?.status;
   const role = state?.role;
-  const friendRef = useRef('Your friend');
+  const friendRef = useRef('friend');
   const named = role === 'host' ? state?.guest_name : state?.host_name;
   if (named) friendRef.current = named;
-  const friend = friendRef.current;
+  const friend = at(friendRef.current);
+  const live = useLive({ game: 'guessing', code, player, state, refresh, mineToMove: true, midRound: status === 'playing', lobby: GUESS + '/online', navigate });
+  useBackGuard(status === 'playing' && !live.friendLeft, live.openLeave);
   const level = LEVELS[g?.level ?? 'easy'] ?? LEVELS.easy;
   const guesses = useMemo(() => (g?.me.guesses ?? []).map((x) => ({ n: x.value, r: x.result })), [g?.me.guesses]);
 
@@ -390,18 +394,18 @@ export function GuessOnlinePlay() {
   useEffect(() => {
     if (status === 'ready' && role === 'host') void rooms.start(code, player).then(refresh).catch(() => undefined);
   }, [status, role, code, player, refresh]);
-  // The friend left or the room closed.
+  // The friend left between rounds, or the room closed.
   useEffect(() => {
-    if (state && (!state.exists || status === 'cancelled' || state.member === false || (status !== 'finished' && role === 'host' && !state.guest_name)))
-      setGone(true);
-  }, [state, status, role]);
+    if (state && (!state.exists || status === 'cancelled' || state.member === false)) setClosed(true);
+  }, [state, status]);
+  const gone = closed || live.friendGone;
   // Round over: count it once and show the result.
-  const latest = useRef({ g, role, guesses, level: level.id, friend });
-  latest.current = { g, role, guesses, level: level.id, friend };
+  const latest = useRef({ g, role, guesses, level: level.id, friend: friendRef.current, blocked: live.sheetBlocked, avatar: live.friendAvatar });
+  latest.current = { g, role, guesses, level: level.id, friend: friendRef.current, blocked: live.sheetBlocked, avatar: live.friendAvatar };
   const overKey = status === 'finished' && g?.winner && g.secret != null ? `${code}:${state?.round}` : '';
   useEffect(() => {
     if (!overKey) return;
-    const { g: game, role: r, guesses: list, level: lv, friend: fr } = latest.current;
+    const { g: game, role: r, guesses: list, level: lv, friend: fr, blocked, avatar } = latest.current;
     if (!game?.winner || game.secret == null) return;
     const result = game.winner === 'draw' ? 'draw' : game.winner === r ? 'win' : 'lose';
     let points: number | undefined;
@@ -426,11 +430,14 @@ export function GuessOnlinePlay() {
           triesLeft: result === 'win' ? Math.max(0, max - game.me.tries) : 0,
           detail: game.me.found ? plural(game.me.tries, 'try', 'tries') : 'out of tries',
           opponentName: fr,
+          opponentAvatar: avatar,
           room: code,
         });
       }
       fx(result === 'win' ? 'win' : result === 'lose' ? 'lose' : 'tap');
     }
+    // a timeout or the friend leaving: the time's-up sheet shows here instead
+    if (blocked) return;
     const outcome: GuessOutcome = { won: game.me.found, secret: game.secret, guesses: list, level: lv, points, online: { code, friend: fr, result } };
     const won = result === 'win' || (result === 'draw' && game.me.found);
     const t = window.setTimeout(() => navigate(`${GUESS}/${won ? 'won' : 'lost'}`, { state: outcome, replace: true }), 1400);
@@ -467,13 +474,13 @@ export function GuessOnlinePlay() {
   };
   const leave = () => {
     void rooms.leave(code, player).catch(() => undefined);
-    navigate('/home');
+    navigate('/home', { replace: true });
   };
 
   const me = g?.me;
   const op = g?.opponent;
   let note: string | undefined;
-  if (gone) note = `${friend} left the game`;
+  if (gone) note = closed ? 'The room closed' : `${friend} left the game`;
   else if (!state) note = 'Connecting…';
   else if (status === 'ready' || status === 'waiting') note = `Starting with ${friend}…`;
   else if (status === 'playing' && me?.done) note = me.found ? `Found it! Waiting for ${friend}…` : `Out of tries. Waiting for ${friend}…`;
@@ -487,7 +494,7 @@ export function GuessOnlinePlay() {
     err: err.text,
     errN: err.n,
     hints: settings.hints,
-    name: d.profile.name ?? '',
+    name: d.profile.username ?? d.profile.name ?? '',
     note,
     foot: `${friend}: ${op ? plural(op.tries, 'try', 'tries') : '–'} · ${opText}`,
   };
@@ -499,22 +506,19 @@ export function GuessOnlinePlay() {
       fx('tap');
     },
     () => (gone ? leave() : void submit()),
-    () => (gone ? leave() : setQuit(true)),
+    () => (gone ? leave() : live.vals.askLeave()),
     oops,
   );
   if (gone) v.cta = 'Back to games';
+  const opTry = op ? (op.found ? 'found it' : op.done ? 'out of tries' : `try ${Math.min(op.tries + 1, level.tries)} of ${level.tries}`) : 'joining';
   return (
-    <PrimeView
+    <GuessLiveView
       v={{
         ...v,
-        overlay: quit ? (
-          <GuessQuitView
-            v={{
-              quitText: `${friend} is still in this room. If you leave now, this round won’t count toward your scores.`,
-              on: { Keep: () => setQuit(false), Leave: leave },
-            }}
-          />
-        ) : null,
+        ...live.vals,
+        meName: at(d.profile.username ?? d.profile.name),
+        themName: friend,
+        adaLabel: opTry,
       }}
     />
   );

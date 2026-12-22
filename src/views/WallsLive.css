@@ -1,0 +1,60 @@
+.s-WallsLive svg{overflow:visible}
+.s-WallsLive{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-WallsLive a{color:#1B1830;text-decoration:none}
+.s-WallsLive a:hover{color:#1B1830}
+.s-WallsLive button{font-family:inherit;cursor:pointer}
+.s-WallsLive .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-WallsLive .press:active{transform:scale(.97)}
+@keyframes WallsLive-rise{from{opacity:0;transform:translateY(10px)}}
+.s-WallsLive .rise{animation:WallsLive-rise 360ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsLive-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-WallsLive .blink{transform-box:fill-box;transform-origin:center;animation:WallsLive-blink 4s infinite}
+@keyframes WallsLive-bob{50%{transform:translateY(-6px)}}
+.s-WallsLive .bob{animation:WallsLive-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLive-wave{50%{transform:rotate(-24deg)}}
+.s-WallsLive .wave{transform-box:fill-box;transform-origin:100% 100%;animation:WallsLive-wave 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLive-wave2{50%{transform:rotate(24deg)}}
+.s-WallsLive .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:WallsLive-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLive-draw{from{stroke-dashoffset:1}}
+.s-WallsLive .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:WallsLive-draw 260ms cubic-bezier(.65,0,.35,1) both}
+@keyframes WallsLive-strike{from{stroke-dashoffset:1}}
+.s-WallsLive .strike{stroke-dasharray:1;stroke-dashoffset:0;animation:WallsLive-strike 420ms 250ms cubic-bezier(.65,0,.35,1) both}
+@keyframes WallsLive-hot{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.05)}}
+.s-WallsLive .hotcell{animation:WallsLive-hot 700ms 500ms cubic-bezier(.34,1.4,.64,1) 2 both}
+@keyframes WallsLive-sheet{from{transform:translateY(100%)}}
+.s-WallsLive .sheet{animation:WallsLive-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsLive-fade{from{opacity:0}}
+.s-WallsLive .fade{animation:WallsLive-fade 240ms ease-out both}
+@keyframes WallsLive-pop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-WallsLive .pop{animation:WallsLive-pop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsLive-dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-8px) rotate(-4deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-8px) rotate(4deg)}}
+.s-WallsLive .dance{animation:WallsLive-dance 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLive-dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.s-WallsLive .dot{animation:WallsLive-dot 1.1s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLive-scan{0%,15%{transform:translateX(-3px)}35%,60%{transform:translateX(3px)}80%,100%{transform:translateX(-3px)}}
+.s-WallsLive .scan{animation:WallsLive-scan 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLive-glow{0%,100%{transform:scale(.8);opacity:.55}50%{transform:scale(1.1);opacity:1}}
+.s-WallsLive .glow{animation:WallsLive-glow 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLive-drop{from{opacity:0;transform:translateY(-14px) scale(1.06)}}
+.s-WallsLive .drop{animation:WallsLive-drop 300ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes WallsLive-nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.s-WallsLive .nudge{animation:WallsLive-nudge 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes WallsLive-hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) scale(1.03,.97)}50%{transform:translateY(0) scale(1.05,.95)}}
+.s-WallsLive .hop{animation:WallsLive-hop 1.5s cubic-bezier(.34,1.4,.64,1) infinite}
+@keyframes WallsLive-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.s-WallsLive .shake{animation:WallsLive-shake 260ms cubic-bezier(.65,0,.35,1) 2}
+@media (prefers-reduced-motion: reduce){.s-WallsLive *, .s-WallsLive{animation:none!important;transition:none!important}}
+@keyframes WallsLive-floatup{0%{opacity:0;transform:translateY(14px) scale(.4)}18%{opacity:1;transform:translateY(0) scale(1.15)}30%{transform:scale(1)}80%{opacity:1;transform:translateY(-10px)}100%{opacity:0;transform:translateY(-34px)}}
+.s-WallsLive .floatup{animation:WallsLive-floatup 2.6s cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsLive-ksheet{from{transform:translateY(100%)}}
+.s-WallsLive .ksheet{animation:WallsLive-ksheet 320ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsLive-kfade{from{opacity:0}}
+.s-WallsLive .kfade{animation:WallsLive-kfade 220ms ease-out both}
+@keyframes WallsLive-kpop{from{opacity:0;transform:translateY(4px) scale(.95)}}
+.s-WallsLive .kpop{animation:WallsLive-kpop 240ms cubic-bezier(.22,1,.36,1) both}
+@keyframes WallsLive-kpulse{50%{opacity:.35}}
+.s-WallsLive .kpulse{animation:WallsLive-kpulse 1.4s ease-in-out infinite}
+@keyframes WallsLive-urgent{50%{transform:scale(1.07)}}
+.s-WallsLive .urgent{animation:WallsLive-urgent 1s cubic-bezier(.65,0,.35,1) infinite}
+@media (prefers-reduced-motion: reduce){.s-WallsLive .floatup{animation:WallsLive-fade 2.6s linear both!important}}
+@keyframes WallsLive-fade{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}

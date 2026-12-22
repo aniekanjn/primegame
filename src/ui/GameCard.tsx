@@ -2,7 +2,9 @@
 // sheet over Home, with Share and Download.
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, AVATAR_TINT } from './Avatar';
-import type { Session } from '../app/session';
+import { useLocation } from 'react-router';
+import { takeCard, type Session } from '../app/session';
+import { useData } from '../app/store/store';
 import { holdPopups } from '../app/popups';
 import { cardPng, download, sharePng } from '../app/share';
 import { inviteLink } from '../app/invite';
@@ -78,6 +80,20 @@ export function cardText(ss: Session, me: { username: string; avatar: number }):
       points: 0,
       zero: true,
       message: `Rematch, ${them}? I had to dash.`,
+    };
+  }
+  if (friend && ss.friendLeft) {
+    return {
+      title: `You win! ${them} left`,
+      under: 'Your game card. Show it off.',
+      game,
+      modeLine: `Online with a friend · ${them} left`,
+      winner: { avatar: me.avatar, name: at, badge: '🏆 Winner', tone: 'green' },
+      me: at, them, w, l, dots: rs.map((r) => r.result),
+      sub: drawPart + s(n, 'round'),
+      statText: `${them} left the game`,
+      points, zero: points <= 0,
+      message: `${them} left our ${game} game, so I win. Rematch?`,
     };
   }
   if (friend) {
@@ -246,5 +262,16 @@ export function GameCardSheet({ session, me, onClose }: { session: Session; me: 
         </div>
       </div>
     </div>
+  );
+}
+
+/** The game card on a Play online screen, after "Back to Play online" from a live game. */
+export function LobbyCard() {
+  const loc = useLocation();
+  const d = useData();
+  const [card, setCard] = useState(() => ((loc.state as { card?: boolean } | null)?.card ? takeCard() : null));
+  if (!card) return null;
+  return (
+    <GameCardSheet session={card} me={{ username: d.profile.username ?? d.profile.name ?? 'you', avatar: d.profile.avatar }} onClose={() => setCard(null)} />
   );
 }

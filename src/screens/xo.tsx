@@ -13,13 +13,15 @@ import { XSettingsView } from '../views/XSettings';
 import { LEVELS, LEVEL_NAMES, emptyBoard, winner, type Board, type Level, type Mark } from '../games/xo/logic';
 import { chooseMove } from '../games/xo/ai';
 import { canUndo, isYourTurn, move, newMatch, nextRound, restart, turnOf, undo, type First, type LocalMode, type Match } from '../games/xo/match';
-import { markPlayed, useData, useGameSettings } from '../app/store/store';
+import { at, markPlayed, useData, useGameSettings } from '../app/store/store';
 import { useFx } from '../app/feedback';
 import { finishRound } from '../app/finish';
 import { LeaveSheet, useBackGuard } from '../ui/LeaveSheet';
 import { markUnfinished } from '../app/session';
-import { rooms } from '../app/online/api';
+import { rooms, type RoomState } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
+import { useLive, type LiveRoom } from '../app/online/live';
+import { XLiveView } from '../views/XLive';
 import { useGameSettingsScreen } from './shared';
 
 export const XO = '/play/xo';
@@ -342,14 +344,15 @@ interface XoView {
 }
 type MoveReply = { ok: true } | { ok: false; error: string };
 
-/** XO with a friend on another phone. The host is X in round 1; sides swap each round. */
+/** X12 · XO live with a friend on another phone. The host is X in round 1; sides swap each round. */
 export function XoOnlinePlay() {
   const { code = '' } = useParams();
   const navigate = useNavigate();
   const fx = useFx();
   const d = useData();
   const player = d.profile.deviceId;
-  const { state, refresh } = useRoom<XoView>(code, player, 700);
+  const { state: raw, refresh } = useRoom<XoView>(code, player, 700);
+  const state = raw as (RoomState<XoView> & LiveRoom) | null;
   const [sheet, setSheet] = useState(false);
   const [pts, setPts] = useState<number | undefined>(undefined);
   const [pending, setPending] = useState<number | null>(null);
@@ -357,14 +360,32 @@ export function XoOnlinePlay() {
   const g = state?.game;
   const status = state?.status;
   const role = state?.role;
-  const friendRef = useRef('Friend');
+  const friendRef = useRef('friend');
   const named = role === 'host' ? state?.guest_name : state?.host_name;
   if (named) friendRef.current = named;
   const friend = friendRef.current;
-  const hadFriend = useRef(false);
-  if (state?.guest_name) hadFriend.current = true;
-  const gone = !!state && (!state.exists || status === 'cancelled' || state.member === false || (role === 'host' && !state.guest_name && hadFriend.current));
+  const f = at(friend);
+  const cancelled = !!state && (!state.exists || status === 'cancelled' || state.member === false);
   useEffect(() => markPlayed('xo'), []);
+
+  const board: Board = (g?.board ?? emptyBoard()).slice();
+  if (pending != null && g && !board[pending] && g.turn === g.my_mark) board[pending] = g.my_mark;
+  const myMark = g?.my_mark ?? 'X';
+  const theirMark: Mark = myMark === 'X' ? 'O' : 'X';
+  const playing = status === 'playing';
+  const myTurn = playing && g?.turn === myMark && pending == null;
+  const live = useLive({
+    game: 'xo',
+    code,
+    player,
+    state,
+    refresh,
+    mineToMove: playing && g?.turn === myMark,
+    midRound: playing,
+    lobby: XO + '/online',
+    navigate,
+  });
+  const gone = cancelled || live.friendGone;
 
   // Count each finished round once, then show the sheet after 1.1 s.
   useEffect(() => {
@@ -384,20 +405,24 @@ export function XoOnlinePlay() {
         /* count it */
       }
       if (!seen) {
-        setPts(finishRound({ game: 'xo', mode: 'friend', result, detail: xoDetail(result, friendRef.current, g.win_line ?? undefined), opponentName: friendRef.current, room: code }));
+        setPts(
+          finishRound({
+            game: 'xo',
+            mode: 'friend',
+            result,
+            detail: xoDetail(result, at(friendRef.current), g.win_line ?? undefined),
+            opponentName: friendRef.current,
+            opponentAvatar: live.friendAvatar,
+            room: code,
+          }),
+        );
       }
       fx(result === 'win' ? 'win' : result === 'lose' ? 'lose' : 'tap');
     }
     const t = window.setTimeout(() => setSheet(true), 1100);
     return () => window.clearTimeout(t);
-  }, [status, g?.winner, code, state?.round, role, fx]);
+  }, [status, g?.winner, code, state?.round, role, fx, live.friendAvatar]);
 
-  const board: Board = (g?.board ?? emptyBoard()).slice();
-  if (pending != null && g && !board[pending] && g.turn === g.my_mark) board[pending] = g.my_mark;
-  const myMark = g?.my_mark ?? 'X';
-  const theirMark: Mark = myMark === 'X' ? 'O' : 'X';
-  const playing = status === 'playing';
-  const myTurn = playing && g?.turn === myMark && pending == null;
   const w = winner(board);
   const score = state?.score;
   const mine = role === 'guest' ? { you: score?.guest ?? 0, them: score?.host ?? 0 } : { you: score?.host ?? 0, them: score?.guest ?? 0 };
@@ -415,27 +440,25 @@ export function XoOnlinePlay() {
     await refresh();
     setPending(null);
   };
-  const leave = () => {
+  const toLobby = () => {
     void rooms.leave(code, player).catch(() => undefined);
-    navigate(XO);
+    navigate(XO + '/online', { replace: true, state: { card: true } });
   };
+  useBackGuard(playing && !live.friendLeft, live.openLeave);
 
-  let turnText = `Your turn, ${d.profile.name ?? ''}`;
-  let note: string | undefined;
-  if (gone) {
-    turnText = `${friend} left the game`;
-    note = 'Tap Restart to go back.';
-  } else if (!state) turnText = 'Connecting…';
-  else if (status === 'waiting' || status === 'ready') turnText = `Starting with ${friend}…`;
-  else if (w) turnText = w.mark === myMark ? 'Three in a row!' : `${friend} got three`;
-  else if (status === 'finished') turnText = 'Full board. It’s a draw';
-  else if (!myTurn) turnText = `${friend}’s turn`;
+  let turnText = `Your turn, ${at(d.profile.username ?? d.profile.name)}`;
+  if (gone) turnText = cancelled ? 'The room closed' : `${f} left the game`;
+  else if (!state) turnText = 'Connecting…';
+  else if (status === 'waiting' || status === 'ready') turnText = `Starting with ${f}…`;
+  else if (w) turnText = w.mark === myMark ? 'Three in a row!' : `${f} got three`;
+  else if (status === 'finished') turnText = state.timeout ? 'Time’s up' : 'Full board. It’s a draw';
+  else if (!myTurn) turnText = `${f}’s move`;
 
   const v = boardVals({
     board,
     you: myMark,
-    youLabel: `${d.profile.name ?? 'You'} · ${myMark}`,
-    themLabel: `${friend} · ${theirMark}`,
+    youLabel: `${at(d.profile.username ?? d.profile.name)} · ${myMark}`,
+    themLabel: `${f} · ${theirMark}`,
     score: { ...mine, draws: score?.draws ?? 0 },
     round: state?.round ?? 1,
     turn: g?.turn ?? 'X',
@@ -444,32 +467,28 @@ export function XoOnlinePlay() {
     line: w?.line ?? null,
     winnerMark: w?.mark ?? null,
     turnText,
-    note,
     canUndo: false,
     press: (i) => void press(i),
   });
   const result = g?.winner === 'draw' ? 'draw' : g?.winner === role ? 'win' : 'lose';
   return (
-    <XOView
+    <XLiveView
       v={{
         ...v,
+        ...live.vals,
         thinking: v.thinking && playing,
-        note: v.thinking && playing ? `${friend} is choosing a square.` : v.note,
-        undo: () => undefined,
-        restart: () => (gone ? leave() : undefined),
-        on: { 'X-Who': leave },
         overlay:
-          sheet && status === 'finished' ? (
+          sheet && status === 'finished' && !live.sheetBlocked && !gone ? (
             <ResultSheet
               kind={result}
-              them={friend}
+              them={f}
               line={g?.win_line ?? undefined}
               pts={pts}
               onNext={() => {
                 setSheet(false);
                 void rooms.nextRound(code, player).then(refresh).catch(() => undefined);
               }}
-              onChange={leave}
+              onChange={toLobby}
             />
           ) : null,
       }}

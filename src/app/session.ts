@@ -24,6 +24,8 @@ export interface Session {
   unfinished?: boolean;
   /** Online: left the room early (the friend wins). */
   leftEarly?: boolean;
+  /** The friend left: you win the game. */
+  friendLeft?: boolean;
 }
 
 const KEY = 'pg:session';
@@ -97,6 +99,12 @@ export function markLeftEarly(game: string, room: string, friend: { username: st
     s = { id: Math.random().toString(36).slice(2, 10), key, game, mode: 'friend', opponent: friend, room, startedAt: new Date().toISOString(), rounds: [] };
   }
   save(KEY, { ...s, opponent: friend, leftEarly: true });
+}
+
+/** The friend left the room: the game is yours. */
+export function markFriendLeft(game: string, room: string) {
+  const s = load(KEY);
+  if (s && s.key === `${game}|friend|${room}` && !s.friendLeft) save(KEY, { ...s, friendLeft: true });
 }
 
 let lastTaken: { at: number; s: Session | null } = { at: 0, s: null };

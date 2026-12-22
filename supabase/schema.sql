@@ -1443,6 +1443,229 @@ begin
 end $$;
 
 -- =====================================================================
+-- Live games (spec §6.7): a 2-minute server clock per turn. XO and Walls
+-- have one clock (turn_deadline) for whoever is to move; in Guessing both
+-- play at once, so each has a clock per guess (deadline_a = host,
+-- deadline_b = guest). When a clock runs out, either phone calls
+-- claim_timeout and the other player wins the round. Leaving a game in the
+-- middle gives the friend the win (hub_leave_room); the leaver's play is
+-- recorded with left_early and 0 points.
+-- =====================================================================
+alter table rooms add column if not exists turn_deadline timestamptz;
+alter table rooms add column if not exists deadline_a timestamptz;
+alter table rooms add column if not exists deadline_b timestamptz;
+alter table rooms add column if not exists timeout jsonb;      -- { who: host|guest, round }
+alter table rooms add column if not exists left_by jsonb;      -- { who: host|guest, name, round }
+alter table plays add column if not exists left_early boolean not null default false;
+alter table plays add column if not exists session_id uuid;
+alter table plays add column if not exists round_no int;
+
+create or replace function hub_turn_seconds() returns int
+language sql immutable set search_path = public, pg_catalog as $$ select 120 $$;
+
+-- Whose move it is: host | guest (null in Guessing, or when the round is over).
+create or replace function hub_turn_role(p_game text, p_state jsonb) returns text
+language plpgsql immutable set search_path = public, pg_catalog as $$
+declare m text;
+begin
+  if p_game = 'xo' then
+    if xo_outcome(p_state) is not null then return null; end if;
+    m := xo_turn(coalesce(p_state -> 'board', xo_empty_board()));
+    if m = 'X' then return p_state ->> 'x_role'; end if;
+    return case when p_state ->> 'x_role' = 'host' then 'guest' else 'host' end;
+  elsif p_game = 'walls' then
+    if p_state ->> 'won' is not null then return null; end if;
+    return case p_state ->> 'turn' when 'a' then 'host' when 'b' then 'guest' end;
+  end if;
+  return null;
+end $$;
+
+-- Keeps the clocks right on every change to a room.
+create or replace function hub_clock_trigger() returns trigger
+language plpgsql set search_path = public, pg_catalog as $$
+declare
+  t interval := make_interval(secs => hub_turn_seconds());
+  fresh boolean := new.status = 'playing' and (old.status is distinct from 'playing' or new.round <> old.round);
+begin
+  if new.status <> 'playing' then
+    new.turn_deadline := null;
+    new.deadline_a := null;
+    new.deadline_b := null;
+    return new;
+  end if;
+  if new.game_id = 'guessing' then
+    if fresh then
+      new.deadline_a := now() + t;
+      new.deadline_b := now() + t;
+    else
+      if jsonb_array_length(coalesce(new.state -> 'guesses' -> 'host', '[]')) <> jsonb_array_length(coalesce(old.state -> 'guesses' -> 'host', '[]')) then
+        new.deadline_a := case when (guessing_player(new.state, 'host') ->> 'done')::boolean then null else now() + t end;
+      end if;
+      if jsonb_array_length(coalesce(new.state -> 'guesses' -> 'guest', '[]')) <> jsonb_array_length(coalesce(old.state -> 'guesses' -> 'guest', '[]')) then
+        new.deadline_b := case when (guessing_player(new.state, 'guest') ->> 'done')::boolean then null else now() + t end;
+      end if;
+    end if;
+  else
+    if fresh or hub_turn_role(new.game_id, new.state) is distinct from hub_turn_role(old.game_id, old.state)
+       or new.state -> 'last' is distinct from old.state -> 'last' then
+      new.turn_deadline := case when hub_turn_role(new.game_id, new.state) is null then null else now() + t end;
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists rooms_clock on rooms;
+create trigger rooms_clock before update on rooms for each row execute function hub_clock_trigger();
+
+-- Ends the round for a timeout: w wins. Called with the row locked.
+create or replace function hub_end_round(p_code text, w text, extra jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare r rooms%rowtype; k text := case w when 'draw' then 'draws' else w end;
+begin
+  select * into r from rooms where code = p_code;
+  update rooms set
+    status = 'finished',
+    state = r.state || jsonb_build_object('winner', w),
+    score = jsonb_set(r.score, array[k], to_jsonb(coalesce((r.score ->> k)::int, 0) + 1)),
+    updated_at = now()
+  where code = p_code;
+  if extra is not null then
+    update rooms set timeout = coalesce(extra -> 'timeout', timeout), left_by = coalesce(extra -> 'left_by', left_by) where code = p_code;
+  end if;
+end $$;
+
+-- 'won' | 'lost' | 'not_yet' | 'no'  (for the player asking)
+create or replace function claim_timeout(p_code text, p_player uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  r rooms%rowtype;
+  me text;
+  loser text;
+  grace interval := interval '1 second';
+  ha boolean;
+  gb boolean;
+begin
+  perform hub_finalize(upper(p_code));
+  select * into r from rooms where code = upper(p_code) for update;
+  if not found or p_player not in (r.host_id, coalesce(r.guest_id, r.host_id)) then return 'no'; end if;
+  me := case when r.host_id = p_player then 'host' else 'guest' end;
+  if r.status <> 'playing' then
+    if r.timeout is not null and (r.timeout ->> 'round')::int = r.round then
+      return case when r.timeout ->> 'who' = me then 'lost' else 'won' end;
+    end if;
+    return 'no';
+  end if;
+  if r.game_id = 'guessing' then
+    ha := r.deadline_a is not null and now() > r.deadline_a + grace;
+    gb := r.deadline_b is not null and now() > r.deadline_b + grace;
+    if not ha and not gb then return 'not_yet'; end if;
+    loser := case when ha and gb then case when r.deadline_a <= r.deadline_b then 'host' else 'guest' end
+                  when ha then 'host' else 'guest' end;
+  else
+    if r.turn_deadline is null or now() <= r.turn_deadline + grace then return 'not_yet'; end if;
+    loser := hub_turn_role(r.game_id, r.state);
+    if loser is null then return 'not_yet'; end if;
+  end if;
+  perform hub_end_round(r.code, case loser when 'host' then 'guest' else 'host' end,
+                        jsonb_build_object('timeout', jsonb_build_object('who', loser, 'round', r.round)));
+  return case when loser = me then 'lost' else 'won' end;
+end $$;
+
+-- Leaving: in the middle of a round the friend wins it (and the game); the
+-- leaver's play is recorded with left_early and 0 points. The room closes.
+create or replace function hub_leave_room(p_code text, p_player uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  r rooms%rowtype;
+  me text;
+  nm text;
+begin
+  select * into r from rooms where code = p_code for update;
+  if not found then return; end if;
+  if p_player not in (r.host_id, coalesce(r.guest_id, r.host_id)) then return; end if;
+  me := case when r.host_id = p_player then 'host' else 'guest' end;
+  nm := case me when 'host' then r.host_name else r.guest_name end;
+  if r.guest_id is null then
+    update rooms set status = 'cancelled', updated_at = now() where code = r.code;
+    return;
+  end if;
+  if r.status = 'playing' then
+    perform hub_end_round(r.code, case me when 'host' then 'guest' else 'host' end,
+                          jsonb_build_object('left_by', jsonb_build_object('who', me, 'name', nm, 'round', r.round, 'mid', true)));
+    insert into plays(player_id, game_id, mode, result, points, left_early, round_no)
+      values (p_player, r.game_id, 'friend', 'lose', 0, true, r.round);
+  elsif r.status <> 'cancelled' and r.left_by is null then
+    update rooms set left_by = jsonb_build_object('who', me, 'name', nm, 'round', r.round, 'mid', false), updated_at = now()
+      where code = r.code;
+  end if;
+  -- the room can't go on without both players
+  update rooms set expires_at = least(expires_at, now() + interval '1 hour') where code = r.code;
+end $$;
+
+-- No rematch once someone left.
+create or replace function hub_next_round(p_code text, p_player uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare r rooms%rowtype;
+begin
+  select * into r from rooms where code = p_code for update;
+  if not found or r.status <> 'finished' or r.guest_id is null or p_player not in (r.host_id, r.guest_id)
+     or r.left_by is not null then
+    return false;
+  end if;
+  update rooms set round = round + 1,
+    status = case when hub_auto_start(r.game_id) then 'playing' else 'ready' end,
+    state = case when hub_auto_start(r.game_id)
+                 then hub_start_state(r.game_id, hub_reset_state(r.game_id, r.state))
+                 else hub_reset_state(r.game_id, r.state) end,
+    updated_at = now()
+    where code = r.code;
+  return true;
+end $$;
+
+-- Everything one player is allowed to see about the room, with the clocks,
+-- avatars, a timeout or a friend who left.
+create or replace function hub_room_state(p_code text, p_player uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  r rooms%rowtype;
+  role text;
+  other text;
+begin
+  perform hub_finalize(p_code);
+  select * into r from rooms where code = p_code;
+  if not found then return jsonb_build_object('exists', false); end if;
+  if r.host_id = p_player then role := 'host';
+  elsif r.guest_id = p_player then role := 'guest';
+  else return jsonb_build_object('exists', true, 'member', false, 'status', r.status, 'game_id', r.game_id);
+  end if;
+  other := case role when 'host' then 'guest' else 'host' end;
+  return jsonb_build_object(
+    'exists', true,
+    'member', true,
+    'code', r.code,
+    'game_id', r.game_id,
+    'status', r.status,
+    'round', r.round,
+    'role', role,
+    'host_name', r.host_name,
+    'guest_name', r.guest_name,
+    'host_avatar', (select avatar from players where id = r.host_id),
+    'guest_avatar', (select avatar from players where id = r.guest_id),
+    'score', r.score,
+    'expires_at', r.expires_at,
+    'server_now', now(),
+    'turn', hub_turn_role(r.game_id, r.state),
+    'deadline', case when r.game_id = 'guessing'
+                     then case role when 'host' then r.deadline_a else r.deadline_b end
+                     else r.turn_deadline end,
+    'their_deadline', case when r.game_id = 'guessing'
+                           then case role when 'host' then r.deadline_b else r.deadline_a end end,
+    'timeout', case when r.timeout is not null and (r.timeout ->> 'round')::int = r.round then r.timeout end,
+    'left_by', r.left_by,
+    'game', hub_view(r.game_id, r.status, r.state, role, r.guest_id is not null));
+end $$;
+
+-- =====================================================================
 -- Usernames (spec §6.2). 3 to 15 of a-z 0-9 _, stored lowercase, unique,
 -- shown with @. The username is also the player's invite code. It can't be
 -- changed in v1. claim_username is atomic thanks to the unique index.
@@ -1761,6 +1984,7 @@ grant execute on function username_available(text), claim_username(uuid, text, i
 grant execute on function link_recovery(uuid), recover_player() to authenticated;
 grant execute on function my_recovery(uuid) to anon, authenticated;
 grant execute on function log_ref_open(text, text, text), record_referral(uuid, text, text), my_invites(uuid) to anon, authenticated;
+grant execute on function claim_timeout(text, uuid) to anon, authenticated;
 -- The edge function uses the service role.
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
