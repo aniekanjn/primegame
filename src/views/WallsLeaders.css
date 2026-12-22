@@ -42,3 +42,7 @@
 @keyframes WallsLeaders-grow{from{transform:scaleY(0)}}
 .s-WallsLeaders .grow{transform-origin:bottom;animation:WallsLeaders-grow 520ms cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.s-WallsLeaders *, .s-WallsLeaders{animation:none!important;transition:none!important}}
+
+.s-WallsLeaders .lbcol>*{flex-shrink:0}
+.s-WallsLeaders .lbcol{scrollbar-width:none}
+.s-WallsLeaders .lbcol::-webkit-scrollbar{display:none}

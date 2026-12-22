@@ -9,7 +9,7 @@ import './GuessLeaders.css';
 export function GuessLeadersView({ v }: { v: any }) {
   return (
     <div style={{ width: '390px', height: 'var(--sh)', boxSizing: 'border-box', background: '#FFFFFF', position: 'relative', overflow: 'hidden' }} className="s-GuessLeaders">
-      <div style={{ position: 'absolute', inset: '0', padding: '52px 20px 0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div className="lbcol" style={{ position: 'absolute', inset: '0', padding: '52px 20px 116px', display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', overscrollBehavior: 'contain' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <a {...go(v, 'Guess-Start')} aria-label="Back" className="press" style={{ width: '44px', height: '44px', display: 'flex', alignItems: 'center' }}>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1830" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

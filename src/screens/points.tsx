@@ -10,7 +10,7 @@ import { XLeadersView } from '../views/XLeaders';
 import { WallsLeadersView } from '../views/WallsLeaders';
 import { PointsView } from '../views/Points';
 import { AVATAR_NAMES } from '../ui/Avatar';
-import { claimToday, getData, liveStreak, localDay, markStreakShown, useData, weekPoints, type Data, type HistoryItem } from '../app/store/store';
+import { claimDay, claimToday, getData, liveStreak, localDay, useData, weekPoints, type Data, type HistoryItem } from '../app/store/store';
 import { streakPoints } from '../games/points';
 import { syncStreak } from '../app/streak';
 import { useBoard, type BoardGame, type BoardPeriod, type BoardRank, type BoardRow, type BoardScope } from '../app/leaders';
@@ -52,64 +52,76 @@ export function homeStreakVals(d: Data) {
     pts: fmt(week),
     ptsAria: `${fmt(week)} points this week. Open the leaderboard`,
     streakTitle: day > 0 ? `${day}-day streak` : 'Start a streak',
-    streakSub: claimedToday ? `+${d.daily.todayPoints} pts today` : 'Open the app every day',
+    streakSub: claimedToday ? `+${d.daily.todayPoints} pts today` : 'Tap to claim today’s points',
     streakAria: day > 0 ? `${day}-day streak, day ${cycle} of 7. Open your streak` : 'Daily streak. Open your streak',
     dots,
   };
 }
 
-/** Claims today once (on the first Home of the day) and shows the pop-up once a day. */
+/** Opens the streak pop-up on Home until today has been claimed. */
 export function useDailyStreak(): { open: boolean; show: () => void; hide: () => void } {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const d = getData();
     if (!d.profile.name) return;
-    const today = localDay(new Date());
-    if (d.daily.lastClaimed !== today) claimToday();
     void syncStreak();
-    if (getData().daily.shown !== today) {
-      markStreakShown(today);
-      setOpen(true);
-    }
+    if (d.daily.lastClaimed !== localDay(new Date())) setOpen(true);
   }, []);
   return { open, show: () => setOpen(true), hide: () => setOpen(false) };
 }
 
+/**
+ * The streak pop-up. Before today is claimed its one button claims the day's
+ * points and closes it; after that it only shows the day as claimed.
+ */
 export function StreakSheet({ onClose }: { onClose: () => void }) {
   const d = useData();
   const fx = useFx();
-  const [got, setGot] = useState(false);
+  const [justClaimed, setJustClaimed] = useState(0);
   useEffect(() => {
     holdPopups(true);
     return () => holdPopups(false);
   }, []);
-  const { day } = liveStreak(d);
-  const n = Math.max(1, day);
+  useEffect(() => {
+    if (!justClaimed) return;
+    const t = window.setTimeout(onClose, 650);
+    return () => window.clearTimeout(t);
+  }, [justClaimed, onClose]);
+  const claimed = d.daily.lastClaimed === localDay(new Date());
+  // Before claiming: the day that claiming would give (yesterday + 1, or Day 1 after a gap).
+  const n = claimed ? Math.max(1, d.daily.day) : claimDay(d).claim.day;
   const { points, bonus } = streakPoints(n);
+  const gain = points + bonus;
   const next = streakPoints(n + 1).points;
   const nextBonusDay = n < 7 ? 7 : n < 30 ? 30 : 0;
-  const today = d.daily.todayPoints || points + bonus;
+  const days = streakWindow(n).map((x) => (x.n === n && !claimed ? { ...x, done: false, gift: false, pending: true } : x));
+  let btnLabel = `Claim +${gain} points`;
+  if (justClaimed) btnLabel = `+${justClaimed} points added ✓`;
+  else if (claimed) btnLabel = `Claimed for today ✓ · +${d.daily.todayPoints || gain}`;
+  const green = claimed;
   return (
     <StreakSheetView
       v={{
-        burst: `+${points + bonus}`,
+        burst: `+${gain}`,
         title: n === 1 ? 'Day 1! Your streak starts' : `Day ${n}! You’re on fire`,
         rowAria: `Streak rewards, day ${((n - 1) % 7) + 1} of 7`,
-        days: streakWindow(n),
+        days,
         tomorrow: next,
         nextBonus: nextBonusDay ? streakPoints(nextBonusDay).bonus : 0,
         nextBonusDay,
-        btnLabel: got ? `${fmt(weekPoints(d))} pts · +${today} added ✓` : `Collect +${today} points`,
-        btnBg: got ? '#E3F7EA' : '#1B1830',
-        btnFg: got ? '#157A43' : '#FFFFFF',
-        closeLabel: got ? 'Let’s play' : 'Later',
+        btnLabel,
+        btnBg: green ? '#E3F7EA' : '#1B1830',
+        btnFg: green ? '#157A43' : '#FFFFFF',
         collect: () => {
-          if (got) return onClose();
+          if (claimed) return justClaimed ? undefined : onClose();
+          const r = claimToday();
+          void syncStreak();
           fx('win');
           fx('buzz-tap');
-          setGot(true);
+          setJustClaimed(r.points + r.bonus || gain);
         },
-        close: onClose,
+        // Before claiming, the claim button is the only way on.
+        close: claimed && !justClaimed ? onClose : undefined,
       }}
     />
   );
@@ -366,8 +378,8 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
 
   const scopes = (
     [
-      ['friends', 'Friends'],
       ['everyone', 'Everyone'],
+      ['friends', 'Friends'],
     ] as [BoardScope, string][]
   ).map(([id, label]) => ({
     label,
@@ -441,7 +453,7 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
 }
 
 function useBoardState(game: BoardGame) {
-  const [s, setS] = useState<BoardOpts & { open: string }>({ game, period: 'week', scope: 'friends', rank: 'pts', open: '' });
+  const [s, setS] = useState<BoardOpts & { open: string }>({ game, period: 'week', scope: 'everyone', rank: 'pts', open: '' });
   return [s, (p: Partial<BoardOpts & { open: string }>) => setS((cur) => ({ ...cur, ...p }))] as const;
 }
 

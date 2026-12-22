@@ -129,9 +129,9 @@ export function Scores() {
     d: i * 12 + 'ms',
   }));
   const got = STAMP_IDS.map((id) => d.stamps.includes(id));
-  const { board } = useBoard({ game: 'all', period: 'week', scope: 'friends', rank: 'pts' });
+  const { board } = useBoard({ game: 'all', period: 'week', scope: 'everyone', rank: 'pts' });
   const me = board?.me;
-  const lbSub = me ? `#${me.rank} with friends · ${me.points.toLocaleString('en-US')} pts` : `${weekPoints(d).toLocaleString('en-US')} pts this week`;
+  const lbSub = me ? `#${me.rank} overall · ${me.points.toLocaleString('en-US')} pts` : `${weekPoints(d).toLocaleString('en-US')} pts this week`;
   return (
     <ScoresView
       v={{

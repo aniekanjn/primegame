@@ -42,3 +42,7 @@
 @keyframes GuessLeaders-grow{from{transform:scaleY(0)}}
 .s-GuessLeaders .grow{transform-origin:bottom;animation:GuessLeaders-grow 520ms cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.s-GuessLeaders *, .s-GuessLeaders{animation:none!important;transition:none!important}}
+
+.s-GuessLeaders .lbcol>*{flex-shrink:0}
+.s-GuessLeaders .lbcol{scrollbar-width:none}
+.s-GuessLeaders .lbcol::-webkit-scrollbar{display:none}

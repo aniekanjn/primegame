@@ -42,3 +42,7 @@
 @keyframes XLeaders-grow{from{transform:scaleY(0)}}
 .s-XLeaders .grow{transform-origin:bottom;animation:XLeaders-grow 520ms cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.s-XLeaders *, .s-XLeaders{animation:none!important;transition:none!important}}
+
+.s-XLeaders .lbcol>*{flex-shrink:0}
+.s-XLeaders .lbcol{scrollbar-width:none}
+.s-XLeaders .lbcol::-webkit-scrollbar{display:none}

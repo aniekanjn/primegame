@@ -79,7 +79,9 @@ Every finished round earns points (the table is on the app's **How points work**
 
 At most 300 game points an hour per player. Opening the app each day adds to the **daily
 streak**: Day N gives 5 × N points (50 a day from Day 10), plus 50 on Day 7 and 300 on Day 30.
-Miss a day and it starts again from Day 1. The "Day N!" pop-up shows once a day over Home.
+Miss a day and it starts again from Day 1. The "Day N!" pop-up opens on Home until that day
+is claimed; its one button, **Claim**, adds the points and closes it. Tapping the streak card
+afterwards shows the day as already claimed.
 
 - `src/games/points.ts`: `pointsFor` and `streakPoints` (tested in `points.test.ts`).
 - `src/app/finish.ts`: `finishRound` saves the round on the phone (scores, stamps, the last 200
@@ -95,7 +97,7 @@ the points itself, so nobody can send a made-up score:
   game ends records both players in `friends`.
 - `streak_claim(player, day, time zone, …)`: one row per player per day in `streak_days`.
 - `leaderboard(player, game, period, scope, rank, time zone)`: the top 50 plus your own place,
-  for all games or one, this week (from Monday) / month / year / all time, friends or everyone,
+  for all games or one, this week (from Monday) / month / year / all time, everyone (the default) or friends,
   by points or by wins. It returns first names and avatars only.
 
 `streak_days` and `friends` are locked like the other tables: only these functions read them.

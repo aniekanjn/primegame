@@ -42,7 +42,7 @@ export function StreakSheetView({ v }: { v: any }) {
         aria-modal="true"
         aria-label="Daily streak"
         className="sheet"
-        style={{ position: 'absolute', left: '0', right: '0', bottom: '0', background: '#FFFFFF', borderRadius: '32px 32px 0 0', padding: '12px 20px 30px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', textAlign: 'center' }}
+        style={{ position: 'absolute', left: '0', right: '0', bottom: '0', background: '#FFFFFF', borderRadius: '32px 32px 0 0', padding: '12px 20px 34px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', textAlign: 'center' }}
       >
         <span aria-hidden="true" style={{ width: '40px', height: '5px', borderRadius: '999px', background: '#EAEAEE' }} />
         <div aria-hidden="true" style={{ position: 'relative', width: '170px', height: '132px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
@@ -68,22 +68,22 @@ export function StreakSheetView({ v }: { v: any }) {
               <div key={d.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', flex: '1' }}>
                 <span style={{ fontSize: T(10), fontWeight: '600', letterSpacing: '.04em', color: '#6B6785' }}>DAY {d.n}</span>
                 <span
-                  className={d.today ? 'stampin today' : ''}
+                  className={d.pending ? 'today' : d.today ? 'stampin today' : ''}
                   style={{
                     width: '36px',
                     height: '36px',
                     borderRadius: '50%',
                     boxSizing: 'border-box',
-                    background: d.done ? '#B7ACFA' : d.gift ? '#FFF4C2' : '#F5F5F7',
-                    border: d.done ? '2px solid #1B1830' : d.gift ? '2px dashed #1B1830' : '2px dashed #CFC7FB',
+                    background: d.done ? '#B7ACFA' : d.pending ? '#EEEAFE' : d.gift ? '#FFF4C2' : '#F5F5F7',
+                    border: d.done ? '2px solid #1B1830' : d.pending ? '2px solid #B7ACFA' : d.gift ? '2px dashed #1B1830' : '2px dashed #CFC7FB',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  {d.done ? TICK : d.gift ? GIFT : <span style={{ font: "700 13px 'Bricolage Grotesque'", color: '#6B6785' }}>{d.n}</span>}
+                  {d.done ? TICK : d.gift ? GIFT : <span style={{ font: "700 13px 'Bricolage Grotesque'", color: d.pending ? '#4B3FA8' : '#6B6785' }}>{d.n}</span>}
                 </span>
-                <span style={{ fontSize: T(12), fontWeight: '700', lineHeight: '1.2', textAlign: 'center', color: d.done ? '#1B1830' : '#6B6785' }}>
+                <span style={{ fontSize: T(12), fontWeight: '700', lineHeight: '1.2', textAlign: 'center', color: d.done || d.pending ? '#1B1830' : '#6B6785' }}>
                   +{d.pts}
                   {d.bonus ? (
                     <Fragment>
@@ -112,13 +112,6 @@ export function StreakSheetView({ v }: { v: any }) {
           style={{ alignSelf: 'stretch', height: '56px', border: '0', borderRadius: '999px', background: v.btnBg, color: v.btnFg, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: T(17), fontWeight: '600', transition: 'background-color 200ms, color 200ms' }}
         >
           {v.btnLabel}
-        </button>
-        <button
-          onClick={v.close}
-          className="press"
-          style={{ alignSelf: 'stretch', height: '48px', border: '0', borderRadius: '999px', background: '#F5F5F7', color: '#1B1830', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: T(16), fontWeight: '600' }}
-        >
-          {v.closeLabel}
         </button>
       </div>
     </div>
