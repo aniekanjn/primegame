@@ -10,7 +10,9 @@ import { XLeadersView } from '../views/XLeaders';
 import { WallsLeadersView } from '../views/WallsLeaders';
 import { PointsView } from '../views/Points';
 import { AVATAR_NAMES } from '../ui/Avatar';
-import { claimDay, claimToday, getData, liveStreak, localDay, useData, weekPoints, type Data, type HistoryItem } from '../app/store/store';
+import { cardPng, download, sharePng } from '../app/share';
+import { inviteLink } from '../app/invite';
+import { at, claimDay, claimToday, getData, liveStreak, localDay, useData, weekPoints, type Data, type HistoryItem } from '../app/store/store';
 import { streakPoints } from '../games/points';
 import { syncStreak } from '../app/streak';
 import { useBoard, type BoardGame, type BoardPeriod, type BoardRank, type BoardRow, type BoardScope } from '../app/leaders';
@@ -295,9 +297,71 @@ export interface BoardOpts {
   rank: BoardRank;
 }
 
+interface ShareState {
+  open: boolean;
+  shared: boolean;
+  saved: boolean;
+}
+const posterNode: { el: HTMLElement | null } = { el: null };
+/** "primegame/?ref=tobi" */
+function shortLink(username: string) {
+  const u = new URL(inviteLink(username));
+  return (u.pathname.replace(/^\/|\/$/g, '') || u.host) + '/?ref=' + username;
+}
+
+/** Tapping your rank bar: the rank picture (dark indigo; purple at #1) with Share and Download. */
+function rankPoster(o: BoardOpts, me: BoardRow | null, meSub: string, username: string, st: ShareState, set: (s: ShareState) => void) {
+  const first = me?.rank === 1;
+  const byWins = o.rank === 'wins';
+  const rankTxt = me ? `#${me.rank}` : '–';
+  const pts = me ? fmt(me.points) : '0';
+  const wins = me ? String(me.wins) : '0';
+  const file = `prime-rank-${username}.png`;
+  const png = () => (posterNode.el ? cardPng(posterNode.el, { width: 1080 }) : Promise.resolve(null));
+  const link = inviteLink(username, 'rank');
+  const cta = first ? 'Think you can beat me? ' : 'Catch me if you can: ';
+  return {
+    shareOpen: st.open,
+    openShare: () => me && set({ open: true, shared: false, saved: false }),
+    closeShare: () => set({ ...st, open: false }),
+    posterRef: (el: HTMLElement | null) => (posterNode.el = el),
+    posterTitle: first ? (byWins ? 'Top wins' : 'Top performer') : 'My rank · ' + (byWins ? 'wins' : 'points'),
+    posterScope: `${PLAB[o.period]} · ${o.game === 'all' ? 'all games' : GL[o.game]} · ${o.scope === 'friends' ? 'with friends' : 'everyone'}`,
+    posterBg: first ? 'linear-gradient(160deg, #7A68E6 0%, #6A58D6 45%, #4B3FA8 100%)' : 'linear-gradient(160deg, #2E2670 0%, #231E4A 50%, #1B1830 100%)',
+    posterSoft: first ? '#E4DFFF' : '#CFC7FB',
+    posterMove: !first && me?.change !== undefined && me.change > 0 && o.period !== 'all',
+    posterCta: cta,
+    meRankBig: rankTxt,
+    posterPts: pts,
+    posterWins: wins,
+    posterLink: shortLink(username),
+    posterAria: `${first ? 'Number 1' : 'Rank ' + rankTxt} on Prime Games: @${username}, ${pts} points, ${wins} wins`,
+    shLabel: st.shared ? 'Shared ✓' : 'Share',
+    shBg: st.shared ? '#E3F7EA' : '#1B1830',
+    shFg: st.shared ? '#157A43' : '#FFFFFF',
+    svLabel: st.saved ? 'Saved ✓' : 'Download',
+    svBg: st.saved ? '#E3F7EA' : '#F5F5F7',
+    svFg: st.saved ? '#157A43' : '#1B1830',
+    shareIt: async () => {
+      const r = await sharePng(await png(), file, `${cta.trim()} I’m ${rankTxt} on Prime Games.`, link);
+      if (r === 'shared') set({ ...st, shared: true });
+      if (r === 'saved') set({ ...st, saved: true });
+    },
+    saveIt: async () => {
+      const b = await png();
+      if (b) {
+        download(b, file);
+        set({ ...st, saved: true });
+      }
+    },
+    _meSub: meSub,
+  };
+}
+
 /** Shared by the Prime leaderboard and the three game leaderboards. */
 function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string }>) => void, open: string) {
   const d = useData();
+  const [share, setShare] = useState<ShareState>({ open: false, shared: false, saved: false });
   const { board, loading, failed } = useBoard(o);
   const byWins = o.rank === 'wins';
   const isAll = o.game === 'all';
@@ -308,7 +372,7 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
   const list = rows.map((r, i) => ({
     ...av(r.avatar),
     rank: String(r.rank),
-    name: r.me ? `${r.name} (you)` : r.name,
+    name: r.me ? `${at(r.name)} (you)` : at(r.name),
     sub: subOf(r),
     value: valOf(r),
     unit,
@@ -316,49 +380,20 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
     rowBg: r.me ? '#F7F5FF' : 'transparent',
     d: Math.min(i, 10) * 40 + 'ms',
   }));
-  const blank = (rank: number) => ({ ...av(null), rank: String(rank), name: '', sub: '', value: '', unit, bd: 'transparent', rowBg: 'transparent', d: '0ms' });
-  const pod = (i: number) => {
-    const p = list[i] ?? blank(i + 1);
-    return { ...p, value: p.value ? `${p.value} ${unit}` : '', block: i === 0 ? '#EEEAFE' : '#F5F5F7', ring: i === 0 ? '#B7ACFA' : '#FFFFFF' };
-  };
   const c0 = rows[0];
   const champ = c0
     ? {
         ...av(c0.avatar),
-        ...(byWins
-          ? {
-              isPts: false,
-              isWins: true,
-              label: '🏆 Most wins · ' + PLAB[o.period].toLowerCase(),
-              name: c0.name,
-              big: String(c0.wins),
-              unit: 'wins',
-              sub: `${fmt(c0.points)} pts · all games`,
-              bg: 'linear-gradient(135deg, #FFF4C2 0%, #FFFBEA 55%, #FFFFFF 100%)',
-              bd: '#FFE9A8',
-              ring: '#FFC94D',
-              accent: '#7A5600',
-              num: 'rgba(255,201,77,.32)',
-              spark: '#FFC94D',
-            }
-          : {
-              isPts: true,
-              isWins: false,
-              label: '★ Top performer · ' + PLAB[o.period].toLowerCase(),
-              name: c0.name,
-              big: fmt(c0.points),
-              unit: 'pts',
-              sub: `${winsText(c0.wins)} · ${c0.streakPoints} streak pts`,
-              bg: 'linear-gradient(135deg, #EEEAFE 0%, #F7F5FF 55%, #FFFFFF 100%)',
-              bd: '#DCD5FF',
-              ring: '#B7ACFA',
-              accent: '#4B3FA8',
-              num: 'rgba(183,172,250,.30)',
-              spark: '#B7ACFA',
-            }),
+        ring: '#B7ACFA',
+        label: byWins ? 'Top wins' : 'Top performer',
+        name: c0.me ? `${at(c0.name)} (you)` : at(c0.name),
+        big: valOf(c0),
+        unit,
+        sub: subOf(c0),
+        aria: '',
       }
-    : { ...av(null), isPts: true, isWins: false, label: '', name: '', big: '', unit: '', sub: '' };
-  (champ as Record<string, unknown>).aria = c0 ? `${champ.label}: ${champ.name}, ${champ.big} ${champ.unit}` : '';
+    : null;
+  if (champ) champ.aria = `Number 1. ${champ.label}: ${champ.name}, ${champ.big} ${champ.unit}`;
 
   const me = board?.me ?? null;
   const since = SINCE[o.period];
@@ -373,10 +408,6 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
   else if (!board && failed) note = 'You’re offline. The leaderboard comes back when you’re online.';
   else if (o.scope === 'friends' && rows.length <= 1) note = 'Play a friend online and they show up here.';
   else if (rows.length === 0) note = 'Nobody has played yet. Be the first!';
-
-  const hasRows = rows.length > 0;
-  const showAll = isAll && hasRows;
-  const showGame = !isAll && hasRows;
 
   const scopes = (
     [
@@ -426,8 +457,6 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
     ranks,
     periods,
     games,
-    isAll: showAll,
-    isGame: showGame,
     periodLabel: PLAB[o.period],
     periodOpen: open === 'period',
     periodOpenChev: open === 'period' ? 180 : 0,
@@ -437,20 +466,18 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
     gameOpenChev: open === 'game' ? 180 : 0,
     toggleGame: () => set({ open: open === 'game' ? '' : 'game' }),
     champ,
-    p1: pod(0),
-    p2: pod(1),
-    p3: pod(2),
-    allTitle: byWins ? 'Most wins · all games' : 'Prime points · games + streak',
-    gameTitle: isAll ? '' : `${GL[o.game]} ${byWins ? 'wins' : 'points'}`,
-    rows: showAll ? list.slice(1) : showGame ? list.slice(3) : list,
+    listTitle: (byWins ? 'Top wins · ' : 'Top performer · ') + (isAll ? 'all games' : GL[o.game]),
+    rows: list.slice(1),
     note,
     meShow: !!me,
-    meName: d.profile.name ?? '',
+    meName: at(d.profile.username ?? d.profile.name),
     meAvatar: d.profile.avatar,
+    meBg: av(d.profile.avatar).bg,
     meRank: me ? `#${me.rank}` : '',
     meSub,
     meValue: me ? valOf(me) : '',
     meUnit: unit,
+    ...rankPoster(o, me, meSub, d.profile.username ?? 'player', share, setShare),
   };
 }
 
@@ -473,7 +500,7 @@ export function GameLeaderboard({ game }: { game: 'guessing' | 'xo' | 'walls' })
   const back = useBack(start);
   const [s, set] = useBoardState(game);
   const v = useBoardVals(s, set, s.open);
-  const vals = { ...v, isAll: false, isGame: v.isGame || v.isAll, on: { 'Guess-Start': back, 'X-Who': back, 'Walls-Start': back } };
+  const vals = { ...v, on: { 'Guess-Start': back, 'X-Who': back, 'Walls-Start': back } };
   if (game === 'guessing') return <GuessLeadersView v={vals} />;
   if (game === 'xo') return <XLeadersView v={vals} />;
   return <WallsLeadersView v={vals} />;

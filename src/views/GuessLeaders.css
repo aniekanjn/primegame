@@ -39,10 +39,15 @@
 .s-GuessLeaders .pop{transform-origin:top right;animation:GuessLeaders-popin 160ms cubic-bezier(.22,1,.36,1) both}
 @keyframes GuessLeaders-twinkle{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
 .s-GuessLeaders .twinkle{animation:GuessLeaders-twinkle 2.2s ease-in-out infinite}
+@keyframes GuessLeaders-shine{0%,62%{left:-90px}100%{left:430px}}
+.s-GuessLeaders .shine{animation:GuessLeaders-shine 4.2s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes GuessLeaders-sfade{from{opacity:0}}
+.s-GuessLeaders .sfade{animation:GuessLeaders-sfade 200ms ease-out both}
+@keyframes GuessLeaders-spop{from{opacity:0;transform:translateY(-50%) scale(.94)}}
+.s-GuessLeaders .spop{animation:GuessLeaders-spop 260ms cubic-bezier(.22,1,.36,1) both}
 @keyframes GuessLeaders-grow{from{transform:scaleY(0)}}
 .s-GuessLeaders .grow{transform-origin:bottom;animation:GuessLeaders-grow 520ms cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.s-GuessLeaders *, .s-GuessLeaders{animation:none!important;transition:none!important}}
-
 .s-GuessLeaders .lbcol>*{flex-shrink:0}
 .s-GuessLeaders .lbcol{scrollbar-width:none}
 .s-GuessLeaders .lbcol::-webkit-scrollbar{display:none}

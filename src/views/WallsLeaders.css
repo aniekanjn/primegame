@@ -39,10 +39,15 @@
 .s-WallsLeaders .pop{transform-origin:top right;animation:WallsLeaders-popin 160ms cubic-bezier(.22,1,.36,1) both}
 @keyframes WallsLeaders-twinkle{0%,100%{opacity:.35;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
 .s-WallsLeaders .twinkle{animation:WallsLeaders-twinkle 2.2s ease-in-out infinite}
+@keyframes WallsLeaders-shine{0%,62%{left:-90px}100%{left:430px}}
+.s-WallsLeaders .shine{animation:WallsLeaders-shine 4.2s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes WallsLeaders-sfade{from{opacity:0}}
+.s-WallsLeaders .sfade{animation:WallsLeaders-sfade 200ms ease-out both}
+@keyframes WallsLeaders-spop{from{opacity:0;transform:translateY(-50%) scale(.94)}}
+.s-WallsLeaders .spop{animation:WallsLeaders-spop 260ms cubic-bezier(.22,1,.36,1) both}
 @keyframes WallsLeaders-grow{from{transform:scaleY(0)}}
 .s-WallsLeaders .grow{transform-origin:bottom;animation:WallsLeaders-grow 520ms cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.s-WallsLeaders *, .s-WallsLeaders{animation:none!important;transition:none!important}}
-
 .s-WallsLeaders .lbcol>*{flex-shrink:0}
 .s-WallsLeaders .lbcol{scrollbar-width:none}
 .s-WallsLeaders .lbcol::-webkit-scrollbar{display:none}
