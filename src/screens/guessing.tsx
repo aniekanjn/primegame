@@ -17,7 +17,7 @@ import { useBackGuard } from '../ui/LeaveSheet';
 import { markUnfinished } from '../app/session';
 import { rooms, type RoomState } from '../app/online/api';
 import { useRoom } from '../app/online/useRoom';
-import { useLive, type LiveRoom } from '../app/online/live';
+import { useBreak, useLive, type LiveRoom } from '../app/online/live';
 import { GuessLiveView } from '../views/GuessLive';
 import { useGameSettingsScreen } from './shared';
 
@@ -249,17 +249,23 @@ function againHandlers(o: GuessOutcome, navigate: ReturnType<typeof useNavigate>
     const { code } = o.online;
     const player = getData().profile.deviceId;
     return {
-      Prime: () => {
-        void rooms.nextRound(code, player).catch(() => undefined);
-        navigate(`${GUESS}/online/${code}`, { replace: true });
-      },
+      // the next round starts by itself after the countdown (useOnlineBreak)
+      Prime: () => undefined,
+      // Close game: between rounds leaving costs nothing; Home shows the game card
       Home: () => {
         void rooms.leave(code, player).catch(() => undefined);
-        navigate('/home');
+        navigate('/home', { replace: true });
       },
     };
   }
   return { Prime: () => navigate(`${GUESS}/play?level=${o.level}`, { replace: true }), Home: () => navigate('/home') };
+}
+
+/** Online: the countdown to the next round, then back to the room. */
+function useOnlineBreak(o: GuessOutcome | null, navigate: ReturnType<typeof useNavigate>) {
+  const code = o?.online?.code ?? null;
+  const b = useBreak(code, getData().profile.deviceId, 'guessing', () => navigate(`${GUESS}/online/${code}`, { replace: true }));
+  return code ? { nextLabel: b.nextLabel, changeLabel: b.changeLabel } : {};
 }
 
 /** G5 · You won */
@@ -267,6 +273,7 @@ export function GuessWin() {
   const navigate = useNavigate();
   const o = useOutcome();
   const d = useData();
+  const labels = useOnlineBreak(o, navigate);
   if (!o) return <Navigate to={GUESS} replace />;
   const sc = d.games.guessing?.scores;
   const tries = o.guesses.length;
@@ -284,6 +291,7 @@ export function GuessWin() {
         streak: sc?.streak ?? 0,
         streakNote: 'in a row',
         on: againHandlers(o, navigate),
+        ...labels,
       }}
     />
   );
@@ -294,6 +302,7 @@ export function GuessLose() {
   const navigate = useNavigate();
   const o = useOutcome();
   const d = useData();
+  const labels = useOnlineBreak(o, navigate);
   if (!o) return <Navigate to={GUESS} replace />;
   const level = LEVELS[o.level];
   const n = o.guesses.length;
@@ -317,6 +326,7 @@ export function GuessLose() {
         closest: best?.n ?? '–',
         away: best ? `, just ${away} away.` : '.',
         on: againHandlers(o, navigate),
+        ...labels,
       }}
     />
   );
@@ -384,7 +394,7 @@ export function GuessOnlinePlay() {
   const named = role === 'host' ? state?.guest_name : state?.host_name;
   if (named) friendRef.current = named;
   const friend = at(friendRef.current);
-  const live = useLive({ game: 'guessing', code, player, state, refresh, mineToMove: true, midRound: status === 'playing', lobby: GUESS + '/online', navigate });
+  const live = useLive({ game: 'guessing', code, player, state, refresh, mineToMove: true, midRound: status === 'playing', moved: (g?.me.guesses.length ?? 0) + (g?.opponent?.tries ?? 0) > 0, lobby: GUESS + '/online', navigate });
   useBackGuard(status === 'playing' && !live.friendLeft, live.openLeave);
   const level = LEVELS[g?.level ?? 'easy'] ?? LEVELS.easy;
   const guesses = useMemo(() => (g?.me.guesses ?? []).map((x) => ({ n: x.value, r: x.result })), [g?.me.guesses]);
@@ -438,7 +448,7 @@ export function GuessOnlinePlay() {
     }
     // a timeout or the friend leaving: the time's-up sheet shows here instead
     if (blocked) return;
-    const outcome: GuessOutcome = { won: game.me.found, secret: game.secret, guesses: list, level: lv, points, online: { code, friend: fr, result } };
+    const outcome: GuessOutcome = { won: game.me.found, secret: game.secret, guesses: list, level: lv, points, online: { code, friend: at(fr), result } };
     const won = result === 'win' || (result === 'draw' && game.me.found);
     const t = window.setTimeout(() => navigate(`${GUESS}/${won ? 'won' : 'lost'}`, { state: outcome, replace: true }), 1400);
     return () => window.clearTimeout(t);

@@ -71,19 +71,20 @@ export function cardText(ss: Session, me: { username: string; avatar: number }):
   if (friend && ss.leftEarly) {
     return {
       title: 'You left the game',
-      under: `${them} wins this one. Here’s how it went.`,
+      under: `${them} wins the game. Here’s how it went.`,
       game,
       modeLine: 'Online with a friend · left early',
       winner: { avatar: friend.avatar, name: them, badge: 'Left early', tone: 'grey' },
       me: at, them, w, l, dots: rs.map((r) => r.result),
       sub: `${s(n, 'round')} played`,
       statText: `${them} wins · you left`,
-      points: 0,
+      // the points from rounds you finished stay; leaving shows in ink
+      points,
       zero: true,
       message: `Rematch, ${them}? I had to dash.`,
     };
   }
-  if (friend && ss.friendLeft) {
+  if (friend && ss.friendLeft && ss.friendLeftMid !== false) {
     return {
       title: `You win! ${them} left`,
       under: 'Your game card. Show it off.',
@@ -103,7 +104,7 @@ export function cardText(ss: Session, me: { username: string; avatar: number }):
       title: won ? `You beat ${them}!` : `Nice session, ${at}!`,
       under: 'Your game card. Show it off.',
       game,
-      modeLine: 'Online with a friend',
+      modeLine: ss.friendLeft ? `Online with a friend · ${them} left` : 'Online with a friend',
       winner: lost
         ? { avatar: friend.avatar, name: them, badge: '🏆 Winner', tone: 'green' }
         : { avatar: me.avatar, name: at, badge: won ? '🏆 Winner' : 'Draw', tone: won ? 'green' : 'grey' },

@@ -612,6 +612,7 @@ export function ResultScreen({
   computer,
   phone,
   online,
+  labels,
   pts,
   on,
 }: {
@@ -624,6 +625,8 @@ export function ResultScreen({
   computer?: boolean;
   phone?: boolean;
   online?: boolean;
+  /** Online: the countdown to the next round and Close game. */
+  labels?: { nextLabel?: string; changeLabel?: string };
   pts?: number;
   on: Record<string, () => void>;
 }) {
@@ -635,6 +638,7 @@ export function ResultScreen({
   const winName = winner === me ? youName : themName;
   const common = {
     on,
+    ...labels,
     roundLabel: `Round ${round}`,
     youName,
     themName,
@@ -776,6 +780,7 @@ export function WallsOnlinePlay() {
     refresh,
     mineToMove: status === 'playing' && g.turn === me && !g.winner,
     midRound: status === 'playing',
+    moved: !!view?.pos && g.turns.a + g.turns.b > 0,
     lobby: WALLS + '/online',
     navigate,
   });
@@ -830,10 +835,6 @@ export function WallsOnlinePlay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished, code, state?.round, me]);
 
-  const toLobby = () => {
-    void rooms.leave(code, player).catch(() => undefined);
-    navigate(WALLS + '/online', { replace: true, state: { card: true } });
-  };
 
   if (result && finished && view && !gone && !live.sheetBlocked) {
     return (
@@ -846,12 +847,11 @@ export function WallsOnlinePlay() {
         score={mine}
         online
         pts={pts}
+        // the next round starts by itself after a short countdown
+        labels={{ nextLabel: live.nextLabel, changeLabel: 'Close game' }}
         on={{
-          Again: () => {
-            setResult(false);
-            void rooms.nextRound(code, player).then(refresh).catch(() => undefined);
-          },
-          Change: toLobby,
+          Again: () => undefined,
+          Change: () => live.closeGame(),
         }}
       />
     );

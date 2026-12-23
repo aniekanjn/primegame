@@ -175,11 +175,11 @@ export function GuessLiveView({ v }: { v: any }) {
             <div style={{width: "100%", display: "flex", flexDirection: "column", gap: "8px", marginTop: "6px"}}>
               {v.toNextShow ? (
               <button onClick={v.nextRound} className="press" style={{height: "54px", border: "0", borderRadius: "999px", background: "#1B1830", color: "#FFFFFF", fontWeight: "600", fontSize: 'calc(17px * var(--ts, 1))'}}>
-                Next round
+                {v.toNextLabel}
               </button>
               ) : null}
               <a href={v.lobbyHref} onClick={v.toLobby} className="press" style={{height: "50px", borderRadius: "999px", background: "#F5F5F7", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", fontSize: 'calc(16px * var(--ts, 1))'}}>
-                Back to Play online
+                {v.toLobbyLabel}
               </a>
             </div>
           </div>

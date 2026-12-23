@@ -22,10 +22,12 @@ export interface Session {
   rounds: SessionRound[];
   /** Vs computer: left in the middle of a round (it didn't count). */
   unfinished?: boolean;
-  /** Online: left the room early (the friend wins). */
+  /** Online: left in the middle of a round (the friend wins that round, and the game). */
   leftEarly?: boolean;
-  /** The friend left: you win the game. */
+  /** The friend left. */
   friendLeft?: boolean;
+  /** ...in the middle of a round: you win the game. (Between rounds the score decides.) */
+  friendLeftMid?: boolean;
 }
 
 const KEY = 'pg:session';
@@ -89,8 +91,9 @@ export function markUnfinished() {
 }
 
 /**
- * Leaving an online room early: the friend wins the game. The session exists
- * even with no finished round (the card says how it went).
+ * Leaving an online room in the middle of a round: the friend wins that round
+ * (it goes on the score, the same as on the friend's phone) and the game. The
+ * session exists even with no finished round (the card says how it went).
  */
 export function markLeftEarly(game: string, room: string, friend: { username: string; avatar: number }) {
   const key = `${game}|friend|${room}`;
@@ -98,13 +101,14 @@ export function markLeftEarly(game: string, room: string, friend: { username: st
   if (!s || s.key !== key) {
     s = { id: Math.random().toString(36).slice(2, 10), key, game, mode: 'friend', opponent: friend, room, startedAt: new Date().toISOString(), rounds: [] };
   }
-  save(KEY, { ...s, opponent: friend, leftEarly: true });
+  if (s.leftEarly) return;
+  save(KEY, { ...s, opponent: friend, leftEarly: true, rounds: [...s.rounds, { result: 'loss', points: 0 }] });
 }
 
-/** The friend left the room: the game is yours. */
-export function markFriendLeft(game: string, room: string) {
+/** The friend left the room. In the middle of a round, the game is yours. */
+export function markFriendLeft(game: string, room: string, mid = true) {
   const s = load(KEY);
-  if (s && s.key === `${game}|friend|${room}` && !s.friendLeft) save(KEY, { ...s, friendLeft: true });
+  if (s && s.key === `${game}|friend|${room}` && !s.friendLeft) save(KEY, { ...s, friendLeft: true, friendLeftMid: mid });
 }
 
 let lastTaken: { at: number; s: Session | null } = { at: 0, s: null };

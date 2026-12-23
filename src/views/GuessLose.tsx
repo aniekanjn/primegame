@@ -88,10 +88,10 @@ export function GuessLoseView({ v }: { v: any }) {
       </div>
       <div style={{marginTop: "auto", display: "flex", flexDirection: "column", gap: "8px"}}>
         <a {...go(v, "Prime")} className="press" style={{height: "54px", borderRadius: "999px", background: "#1B1830", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", fontSize: 'calc(17px * var(--ts, 1))'}}>
-          Try again
+          {v.nextLabel ?? "Try again"}
         </a>
         <a {...go(v, "Home")} className="press" style={{height: "54px", borderRadius: "999px", background: "#F5F5F7", color: "#1B1830", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", fontSize: 'calc(17px * var(--ts, 1))'}}>
-          Back to games
+          {v.changeLabel ?? "Back to games"}
         </a>
       </div>
       {v.overlay}

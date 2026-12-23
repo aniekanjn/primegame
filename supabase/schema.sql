@@ -865,21 +865,7 @@ begin
   return true;
 end $$;
 
-create or replace function hub_leave_room(p_code text, p_player uuid)
-returns void language plpgsql security definer set search_path = public as $$
-declare r rooms%rowtype;
-begin
-  select * into r from rooms where code = p_code for update;
-  if not found then return; end if;
-  if r.host_id = p_player then
-    update rooms set status = 'cancelled', updated_at = now() where code = r.code;
-  elsif r.guest_id = p_player and r.status <> 'cancelled' then
-    update rooms set guest_id = null, guest_name = null, status = 'waiting',
-      state = hub_reset_state(r.game_id, r.state), round = round + 1,
-      expires_at = now() + interval '10 minutes', updated_at = now()
-      where code = r.code;
-  end if;
-end $$;
+-- hub_leave_room: see "Live games" below.
 
 -- =====================================================================
 -- Founder stats: who plays, who is online, what gets played.
@@ -1459,6 +1445,28 @@ alter table rooms add column if not exists left_by jsonb;      -- { who: host|gu
 alter table plays add column if not exists left_early boolean not null default false;
 alter table plays add column if not exists session_id uuid;
 alter table plays add column if not exists round_no int;
+alter table rooms add column if not exists finished_at timestamptz;  -- when the last round ended
+
+-- The break between rounds: the next round starts by itself after it (both
+-- phones count down to finished_at + this). About 5 seconds once the result
+-- shows, which takes a moment to appear.
+create or replace function hub_break_seconds() returns numeric
+language sql immutable set search_path = public, pg_catalog as $$ select 6.5 $$;
+
+-- No move made in this round yet (by either player): leaving now costs nothing.
+create or replace function hub_round_fresh(p_game text, p_state jsonb) returns boolean
+language plpgsql immutable set search_path = public, pg_catalog as $$
+begin
+  if p_game = 'xo' then
+    return not exists (select 1 from jsonb_array_elements(coalesce(p_state -> 'board', xo_empty_board())) c where c <> 'null'::jsonb);
+  elsif p_game = 'walls' then
+    return p_state -> 'last' is null or p_state -> 'last' = 'null'::jsonb;
+  elsif p_game = 'guessing' then
+    return jsonb_array_length(coalesce(p_state -> 'guesses' -> 'host', '[]')) = 0
+       and jsonb_array_length(coalesce(p_state -> 'guesses' -> 'guest', '[]')) = 0;
+  end if;
+  return false;
+end $$;
 
 create or replace function hub_turn_seconds() returns int
 language sql immutable set search_path = public, pg_catalog as $$ select 120 $$;
@@ -1487,6 +1495,9 @@ declare
   t interval := make_interval(secs => hub_turn_seconds());
   fresh boolean := new.status = 'playing' and (old.status is distinct from 'playing' or new.round <> old.round);
 begin
+  if new.status = 'finished' and old.status is distinct from 'finished' then
+    new.finished_at := now();
+  end if;
   if new.status <> 'playing' then
     new.turn_deadline := null;
     new.deadline_a := null;
@@ -1549,6 +1560,7 @@ begin
   select * into r from rooms where code = upper(p_code) for update;
   if not found or p_player not in (r.host_id, coalesce(r.guest_id, r.host_id)) then return 'no'; end if;
   me := case when r.host_id = p_player then 'host' else 'guest' end;
+  if r.left_by is not null and r.status = 'playing' then return 'no'; end if;
   if r.status <> 'playing' then
     if r.timeout is not null and (r.timeout ->> 'round')::int = r.round then
       return case when r.timeout ->> 'who' = me then 'lost' else 'won' end;
@@ -1571,35 +1583,45 @@ begin
   return case when loser = me then 'lost' else 'won' end;
 end $$;
 
--- Leaving: in the middle of a round the friend wins it (and the game); the
--- leaver's play is recorded with left_early and 0 points. The room closes.
+-- Leaving. Once a move has been made in the round, the friend wins that
+-- round (+1 to the score; the rest of the record stays) and the leaver loses
+-- the game: their play is recorded with left_early and 0 points ('forfeit').
+-- Between rounds, or before anyone has moved, leaving costs nothing ('left').
+-- Either way the room closes: no more rounds.
+drop function if exists hub_leave_room(text, uuid);
 create or replace function hub_leave_room(p_code text, p_player uuid)
-returns void language plpgsql security definer set search_path = public as $$
+returns text language plpgsql security definer set search_path = public as $$
 declare
   r rooms%rowtype;
   me text;
   nm text;
 begin
   select * into r from rooms where code = p_code for update;
-  if not found then return; end if;
-  if p_player not in (r.host_id, coalesce(r.guest_id, r.host_id)) then return; end if;
+  if not found then return 'no'; end if;
+  if p_player not in (r.host_id, coalesce(r.guest_id, r.host_id)) then return 'no'; end if;
   me := case when r.host_id = p_player then 'host' else 'guest' end;
   nm := case me when 'host' then r.host_name else r.guest_name end;
   if r.guest_id is null then
     update rooms set status = 'cancelled', updated_at = now() where code = r.code;
-    return;
+    return 'left';
   end if;
-  if r.status = 'playing' then
+  if r.left_by is not null then return 'left'; end if;
+  if r.status = 'playing' and not hub_round_fresh(r.game_id, r.state) then
     perform hub_end_round(r.code, case me when 'host' then 'guest' else 'host' end,
                           jsonb_build_object('left_by', jsonb_build_object('who', me, 'name', nm, 'round', r.round, 'mid', true)));
     insert into plays(player_id, game_id, mode, result, points, left_early, round_no)
-      values (p_player, r.game_id, 'friend', 'lose', 0, true, r.round);
-  elsif r.status <> 'cancelled' and r.left_by is null then
-    update rooms set left_by = jsonb_build_object('who', me, 'name', nm, 'round', r.round, 'mid', false), updated_at = now()
+      select p_player, r.game_id, 'friend', 'lose', 0, true, r.round
+      where exists (select 1 from players where id = p_player);
+    update rooms set expires_at = least(expires_at, now() + interval '1 hour') where code = r.code;
+    return 'forfeit';
+  end if;
+  if r.status <> 'cancelled' then
+    update rooms set left_by = jsonb_build_object('who', me, 'name', nm, 'round', r.round, 'mid', false),
+                     turn_deadline = null, deadline_a = null, deadline_b = null, updated_at = now()
       where code = r.code;
   end if;
-  -- the room can't go on without both players
   update rooms set expires_at = least(expires_at, now() + interval '1 hour') where code = r.code;
+  return 'left';
 end $$;
 
 -- No rematch once someone left.
@@ -1609,7 +1631,8 @@ declare r rooms%rowtype;
 begin
   select * into r from rooms where code = p_code for update;
   if not found or r.status <> 'finished' or r.guest_id is null or p_player not in (r.host_id, r.guest_id)
-     or r.left_by is not null then
+     or r.left_by is not null
+     or (r.finished_at is not null and now() < r.finished_at + make_interval(secs => hub_break_seconds() - 0.6)) then
     return false;
   end if;
   update rooms set round = round + 1,
@@ -1662,6 +1685,8 @@ begin
                            then case role when 'host' then r.deadline_b else r.deadline_a end end,
     'timeout', case when r.timeout is not null and (r.timeout ->> 'round')::int = r.round then r.timeout end,
     'left_by', r.left_by,
+    'next_at', case when r.status = 'finished' and r.left_by is null and r.finished_at is not null
+                    then r.finished_at + make_interval(secs => hub_break_seconds()) end,
     'game', hub_view(r.game_id, r.status, r.state, role, r.guest_id is not null));
 end $$;
 

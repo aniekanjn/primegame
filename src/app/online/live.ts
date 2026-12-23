@@ -37,6 +37,8 @@ export interface LiveRoom {
   their_deadline?: string | null;
   timeout?: { who: 'host' | 'guest'; round: number } | null;
   left_by?: { who: 'host' | 'guest'; name: string; round: number; mid: boolean } | null;
+  /** Between rounds: when the next round starts by itself. */
+  next_at?: string | null;
 }
 
 export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -125,7 +127,8 @@ function useClock(state: (RoomState & LiveRoom) | null, active: boolean) {
     const ms = new Date(iso).getTime() - (now + skew.current);
     return Math.max(0, Math.min(TURN_SECONDS, Math.ceil(ms / 1000)));
   };
-  return { left, over: (iso?: string | null) => !!iso && new Date(iso).getTime() - (now + skew.current) < -1000 };
+  const msTo = (iso?: string | null) => (iso ? new Date(iso).getTime() - (now + skew.current) : Infinity);
+  return { left, msTo, over: (iso?: string | null) => !!iso && new Date(iso).getTime() - (now + skew.current) < -1000 };
 }
 
 // ---------------------------------------------------------------- everything together
@@ -138,8 +141,10 @@ export interface LiveOpts {
   refresh: () => Promise<void> | void;
   /** XO and Walls: it's your move (Guessing works it out). */
   mineToMove: boolean;
-  /** The round is under way (leaving it now loses). */
+  /** The round is under way. */
   midRound: boolean;
+  /** A move has been made in this round (leaving now gives the friend the round). */
+  moved: boolean;
   /** Where "Back to Play online" and leaving go. */
   lobby: string;
   navigate: (to: string, o?: { replace?: boolean; state?: unknown }) => void;
@@ -151,7 +156,8 @@ export function useLive(o: LiveOpts) {
   const friendName = (role === 'host' ? state?.guest_name : state?.host_name) ?? '';
   const friendAvatar = (role === 'host' ? state?.guest_avatar : state?.host_avatar) ?? 0;
   const playing = state?.status === 'playing';
-  const clock = useClock(state, playing);
+  const nextAt = state?.status === 'finished' && !state?.left_by ? state?.next_at ?? null : null;
+  const clock = useClock(state, playing || !!nextAt);
   // Guessing: your own clock, or your friend's once you're done.
   const theirsShown = o.game === 'guessing' && !state?.deadline && !!state?.their_deadline;
   const deadline = (theirsShown ? state?.their_deadline : state?.deadline) ?? null;
@@ -162,7 +168,6 @@ export function useLive(o: LiveOpts) {
   if (playing) frozen.current = { secs: clock.left(deadline), mine: mineNow };
   const secs = playing ? clock.left(deadline) : frozen.current.secs;
   const [leaving, setLeaving] = useState(false);
-  const [closed, setClosed] = useState('');
   const asked = useRef(0);
   const reactions = useReactions(code, player);
 
@@ -183,12 +188,23 @@ export function useLive(o: LiveOpts) {
   useEffect(() => {
     // after the round that the friend's leaving finished is counted
     if (friendLeft) {
-      const t = window.setTimeout(() => markFriendLeft(o.game, code), 400);
+      const t = window.setTimeout(() => markFriendLeft(o.game, code, !!left?.mid), 400);
       return () => window.clearTimeout(t);
     }
-  }, [friendLeft, o.game, code]);
-  const sheetKey = `${state?.round}:${t ? 't' : ''}${friendLeft ? 'l' : ''}`;
-  const timedOut = !!role && (!!t || (friendLeft && !!left?.mid)) && state?.status === 'finished' && closed !== sheetKey;
+  }, [friendLeft, o.game, code, left?.mid]);
+
+  // Between rounds: the next round starts by itself when the server's break is
+  // over, on both phones at once. Either phone may start it (once wins).
+  const nextMs = clock.msTo(nextAt);
+  const nextIn = nextAt ? Math.max(0, Math.min(5, Math.ceil(nextMs / 1000))) : 0;
+  const nextDue = !!nextAt && nextMs <= 0;
+  const nudged = useRef(0);
+  useEffect(() => {
+    if (!nextDue || Date.now() - nudged.current < 1000) return;
+    nudged.current = Date.now();
+    void rooms.nextRound(code, player).then(() => o.refresh()).catch(() => undefined);
+  }, [nextDue, nextMs, code, player, o]);
+  const timedOut = !!role && (!!t || (friendLeft && !!left?.mid)) && state?.status === 'finished';
   const won = friendLeft || (!!t && t.who !== role);
   const pts = ONLINE_WIN_POINTS[o.game];
   const f = friendName ? '@' + friendName : 'Your friend';
@@ -200,11 +216,21 @@ export function useLive(o: LiveOpts) {
     toText = `${f} left the game, so you win.`;
   }
 
-  const leaveNow = () => {
+  // Leaving costs the round only once a move was made in it; the server decides.
+  const forfeits = o.midRound && o.moved && !friendLeft;
+  const leaveNow = async () => {
     setLeaving(false);
-    if (o.midRound && friendName) markLeftEarly(o.game, code, { username: friendName, avatar: friendAvatar });
-    void rooms.leave(code, player).catch(() => undefined);
+    const guess = forfeits ? 'forfeit' : 'left';
+    const said = await Promise.race([
+      rooms.leave(code, player).catch(() => null),
+      new Promise<null>((r) => window.setTimeout(() => r(null), 2500)),
+    ]);
+    if ((said ?? guess) === 'forfeit' && friendName) markLeftEarly(o.game, code, { username: friendName, avatar: friendAvatar });
     o.navigate('/home', { replace: true });
+  };
+  const closeGame = (e?: { preventDefault?: () => void }) => {
+    e?.preventDefault?.();
+    void leaveNow();
   };
 
   return {
@@ -215,6 +241,10 @@ export function useLive(o: LiveOpts) {
     /** the friend left between rounds: no rematch */
     friendGone: friendLeft && !left?.mid,
     secs,
+    /** Between rounds: seconds until the next round starts by itself (0 when it isn't coming). */
+    nextIn,
+    nextLabel: nextAt ? `Next round in ${nextIn}` : 'Next round',
+    closeGame,
     vals: {
       roundText: `Round ${state?.round ?? 1}`,
       clock: mmss(secs),
@@ -252,32 +282,89 @@ export function useLive(o: LiveOpts) {
       toPillBg: won ? '#E3F7EA' : '#FDE8E8',
       toPillFg: won ? '#157A43' : '#B42318',
       toNextShow: !friendLeft,
-      nextRound: () => {
-        setClosed(sheetKey);
-        void rooms.nextRound(code, player).then(() => o.refresh()).catch(() => undefined);
-      },
+      // the next round starts by itself; tapping does nothing early
+      toNextLabel: nextAt ? `Next round in ${nextIn}` : 'Next round',
+      nextRound: () => undefined,
       lobbyHref: '#',
-      toLobby: (e?: { preventDefault?: () => void }) => {
-        e?.preventDefault?.();
-        void rooms.leave(code, player).catch(() => undefined);
-        // "Back to Play online" ends the session: the game card shows there.
-        o.navigate(o.lobby, { replace: true, state: { card: true } });
-      },
+      toLobbyLabel: friendLeft ? 'Back to Home' : 'Close game',
+      // Close game: leave (it costs nothing between rounds); Home shows the game card.
+      toLobby: closeGame,
       // leave sheet
       leaving,
-      askLeave: () => (o.midRound && !friendLeft ? setLeaving(true) : leaveNow()),
+      askLeave: () => (forfeits ? setLeaving(true) : void leaveNow()),
       stay: () => setLeaving(false),
       leaveTitle: 'Leave the game?',
-      leaveText: `If you leave now, ${f} wins this game and you get no points.`,
+      leaveText: `If you leave now, ${f} wins this round and the game. Your score so far stays.`,
       leaveLabel: 'Leave and lose',
       leaveHref: '#',
-      leaveNow: (e?: { preventDefault?: () => void }) => {
-        e?.preventDefault?.();
-        leaveNow();
-      },
+      leaveNow: closeGame,
     },
     /** Hide the normal result sheet while the time's-up sheet shows. */
     sheetBlocked: timedOut || (!!t && state?.status === 'finished'),
-    openLeave: () => setLeaving(true),
+    /** The back button: asks first only when leaving would cost the round. */
+    openLeave: () => (forfeits ? setLeaving(true) : void leaveNow()),
+  };
+}
+
+// ---------------------------------------------------------------- between rounds, off the board
+
+/**
+ * Guessing's win and lose screens, online: the same countdown to the next
+ * round as on the board, and Close game. Starts the next round when the
+ * server's break is over, then goes back to the room.
+ */
+export function useBreak(code: string | null, player: string, game: 'guessing' | 'xo' | 'walls', onNext: () => void) {
+  const [state, setState] = useState<(RoomState & LiveRoom) | null>(null);
+  useEffect(() => {
+    if (!code) return;
+    let alive = true;
+    const poll = () =>
+      void rooms
+        .state(code, player)
+        .then((s) => alive && setState(s as RoomState & LiveRoom))
+        .catch(() => undefined);
+    poll();
+    const id = window.setInterval(poll, 1000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [code, player]);
+  const left = state?.left_by ?? null;
+  const friendLeft = !!left && left.who !== state?.role;
+  const nextAt = state?.status === 'finished' && !left ? state?.next_at ?? null : null;
+  const clock = useClock(state, !!nextAt);
+  const nextMs = clock.msTo(nextAt);
+  const nextIn = nextAt ? Math.max(0, Math.min(5, Math.ceil(nextMs / 1000))) : 0;
+  const due = !!nextAt && nextMs <= 0;
+  const went = useRef(false);
+  const tried = useRef(0);
+  const next = useRef(onNext);
+  next.current = onNext;
+  useEffect(() => {
+    if (!code || went.current) return;
+    // the round already started (the other phone started it)
+    if (state?.status === 'playing' || state?.status === 'ready') {
+      went.current = true;
+      next.current();
+      return;
+    }
+    if (!due || Date.now() - tried.current < 1000) return;
+    tried.current = Date.now();
+    void rooms.nextRound(code, player).then((ok) => {
+      if (ok && !went.current) {
+        went.current = true;
+        next.current();
+      }
+    }).catch(() => undefined);
+  }, [due, nextMs, state?.status, code, player]);
+  useEffect(() => {
+    if (friendLeft && code) markFriendLeft(game, code, !!left?.mid);
+  }, [friendLeft, code, game, left?.mid]);
+  const f = state ? '@' + ((state.role === 'host' ? state.guest_name : state.host_name) ?? 'friend') : '';
+  return {
+    friendLeft,
+    nextLabel: friendLeft ? `${f} left the game` : nextAt ? `Next round in ${nextIn}` : 'Next round',
+    changeLabel: friendLeft ? 'Back to Home' : 'Close game',
   };
 }

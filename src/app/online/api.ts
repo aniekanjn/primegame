@@ -65,5 +65,6 @@ export const rooms = {
   move: <R>(code: string, player: string, payload: Record<string, unknown>) =>
     rpc<R>('hub_move', { p_code: code, p_player: player, p_payload: payload }),
   nextRound: (code: string, player: string) => rpc<boolean>('hub_next_round', { p_code: code, p_player: player }),
-  leave: (code: string, player: string) => rpc<null>('hub_leave_room', { p_code: code, p_player: player }),
+  /** 'forfeit' (a move was made: the friend wins the round), 'left' (it cost nothing) or 'no'. */
+  leave: (code: string, player: string) => rpc<'forfeit' | 'left' | 'no' | null>('hub_leave_room', { p_code: code, p_player: player }),
 };

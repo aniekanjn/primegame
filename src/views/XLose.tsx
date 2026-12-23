@@ -44,10 +44,10 @@ export function XLoseView({ v }: { v: any }) {
           </div>
         </div>
         <a {...go(v, "Next")} className="press" style={{height: "54px", borderRadius: "999px", background: "#1B1830", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", fontSize: 'calc(17px * var(--ts, 1))'}}>
-          Next round
+          {v.nextLabel ?? "Next round"}
         </a>
         <a {...go(v, "Change")} className="press" style={{height: "54px", borderRadius: "999px", background: "#F5F5F7", color: "#1B1830", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "600", fontSize: 'calc(17px * var(--ts, 1))'}}>
-          Change who you play
+          {v.changeLabel ?? "Change who you play"}
         </a>
       </div>
     </div>

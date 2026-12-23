@@ -139,23 +139,25 @@ function boardVals(b: BoardInfo) {
   };
 }
 
-function ResultSheet({ kind, them, line, pts, onNext, onChange }: { kind: 'win' | 'lose' | 'draw'; them: string; line?: number[]; pts?: number; onNext: () => void; onChange: () => void }) {
+function ResultSheet({ kind, them, line, pts, onNext, onChange, nextLabel, changeLabel }: { kind: 'win' | 'lose' | 'draw'; them: string; line?: number[]; pts?: number; onNext: () => void; onChange: () => void; nextLabel?: string; changeLabel?: string }) {
   const on = { Next: onNext, Change: onChange };
+  const labels = { nextLabel, changeLabel };
   const where = lineText(line);
   const gained = pts === undefined ? null : `+${pts} pts`;
-  if (kind === 'win') return <XWinView v={{ on, title: 'You win!', sub: `Three in a row, ${where}.`, badge: gained ?? '+1 win' }} />;
+  if (kind === 'win') return <XWinView v={{ on, ...labels, title: 'You win!', sub: `Three in a row, ${where}.`, badge: gained ?? '+1 win' }} />;
   if (kind === 'lose')
     return (
       <XLoseView
         v={{
           on,
+          ...labels,
           title: `${them} wins`,
           sub: them === 'Computer' ? `It got three ${where}.` : `${them} got three ${where}.`,
           badge: `+1 for ${them}`,
         }}
       />
     );
-  return <XDrawView v={{ on, sub: 'A full board and no three in a row.', badge: gained ?? '+1 draw' }} />;
+  return <XDrawView v={{ on, ...labels, sub: 'A full board and no three in a row.', badge: gained ?? '+1 draw' }} />;
 }
 
 /** The line in Recent games: "top row", "full board", "Kemi got three". */
@@ -382,6 +384,7 @@ export function XoOnlinePlay() {
     refresh,
     mineToMove: playing && g?.turn === myMark,
     midRound: playing,
+    moved: (g?.board ?? []).some(Boolean),
     lobby: XO + '/online',
     navigate,
   });
@@ -440,10 +443,6 @@ export function XoOnlinePlay() {
     await refresh();
     setPending(null);
   };
-  const toLobby = () => {
-    void rooms.leave(code, player).catch(() => undefined);
-    navigate(XO + '/online', { replace: true, state: { card: true } });
-  };
   useBackGuard(playing && !live.friendLeft, live.openLeave);
 
   let turnText = `Your turn, ${at(d.profile.username ?? d.profile.name)}`;
@@ -484,11 +483,11 @@ export function XoOnlinePlay() {
               them={f}
               line={g?.win_line ?? undefined}
               pts={pts}
-              onNext={() => {
-                setSheet(false);
-                void rooms.nextRound(code, player).then(refresh).catch(() => undefined);
-              }}
-              onChange={toLobby}
+              // the next round starts by itself after a short countdown
+              onNext={() => undefined}
+              nextLabel={live.nextLabel}
+              onChange={() => live.closeGame()}
+              changeLabel="Close game"
             />
           ) : null,
       }}
