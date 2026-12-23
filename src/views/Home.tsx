@@ -196,15 +196,15 @@ export function HomeView({ v }: { v: any }) {
     <div style={{width: "390px", height: "var(--sh)", boxSizing: "border-box", background: "#FFFFFF", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative"}} className="s-Home">
       <div className="scroll" style={{flex: "1", minHeight: "0", overflowY: "auto", display: "flex", flexDirection: "column", gap: "12px", padding: "52px 20px 12px"}}>
         <div style={{display: "flex", alignItems: "center", justifyContent: "space-between"}}>
-          <div style={{display: "flex", flexDirection: "column", gap: "2px"}}>
+          <div style={{display: "flex", flexDirection: "column", gap: "2px", minWidth: 0, flex: "1 1 auto", marginRight: "10px"}}>
             <span style={{fontSize: 'calc(14px * var(--ts, 1))', color: "#6B6785"}}>
               {v.greeting}
             </span>
-            <h1 style={{margin: "0", fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(32px * var(--ts, 1))', letterSpacing: "-0.03em", lineHeight: "1.1"}}>
+            <h1 style={{margin: "0", fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(22px * var(--ts, 1))', letterSpacing: "-0.02em", lineHeight: "1.2", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"}}>
               Hi, {v.name}
             </h1>
           </div>
-          <span style={{display: "flex", alignItems: "center", gap: "8px"}}>
+          <span style={{display: "flex", alignItems: "center", gap: "8px", flexShrink: 0}}>
           <a {...go(v, "Leaderboard")} aria-label={v.ptsAria} className="press" style={{height: "34px", padding: "0 12px 0 9px", borderRadius: "999px", background: "#F5F5F7", display: "flex", alignItems: "center", gap: "6px", fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(15px * var(--ts, 1))'}}>
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="#4B3FA8"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5L2.5 9.4l6.6-.8z" /></svg>
             {v.pts}
