@@ -15,26 +15,37 @@ const CHECK_EVERY = 30 * 60 * 1000;
 const RELOAD_KEY = 'pg:reloaded-at';
 
 let calm = false;
+let held = 0;
 let pending = false;
 let reg: ServiceWorkerRegistration | null = null;
 
-function reloadNow() {
+let retry = 0;
+/** Reloads, or returns false when it reloaded less than 30 seconds ago (it then tries again later). */
+function reloadNow(): boolean {
   // Never loop: at most one reload every 30 seconds.
   try {
-    const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
-    if (Date.now() - last < 30_000) return;
+    const wait = 30_000 - (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY) || 0));
+    if (wait > 0) {
+      window.clearTimeout(retry);
+      retry = window.setTimeout(maybeReload, wait + 50);
+      return false;
+    }
     sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
   } catch {
     /* storage blocked: reload anyway, once */
   }
   window.location.reload();
+  return true;
 }
 
 function maybeReload() {
-  if (pending && calm) {
-    pending = false;
-    reloadNow();
-  }
+  if (pending && calm && held === 0 && reloadNow()) pending = false;
+}
+
+/** Something on screen would be lost by a reload (the game card): wait until it closes. */
+export function holdUpdates(on: boolean) {
+  held = Math.max(0, held + (on ? 1 : -1));
+  maybeReload();
 }
 
 /** Called on every route change. */

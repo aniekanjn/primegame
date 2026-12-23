@@ -19,7 +19,12 @@ import { TEXT_SCALES, type SharedSettings } from '../app/store/store';
 const TRIM = 32;
 /** Design height a screen needs, top padding included. Measured: every screen fits 700; Welcome is drawn at fixed spots and needs 750 (770 leaves a margin). */
 const NEED_DEFAULT = 700;
-const NEED: Record<string, number> = { '/welcome': 770, '/founder': 0 };
+const NEED: Record<string, number> = { '/welcome': 770, '/founder': 0, '/room': 740 };
+/** Live games add a round-and-clock line and the reactions tray. */
+const NEED_LIKE: [RegExp, number][] = [
+  [/^\/play\/(guessing|xo|walls)\/online\/[A-Za-z0-9]{4}$/, 810],
+  [/^\/join\/[A-Za-z0-9]{4}$/, 740],
+];
 
 let need = NEED_DEFAULT;
 let last = { w: 0, h: 0 };
@@ -84,7 +89,8 @@ export function fitScreen() {
 
 /** Each screen can need a different height; call on every route change. */
 export function fitRoute(pathname: string) {
-  const n = NEED[pathname.replace(/\/$/, '')] ?? NEED_DEFAULT;
+  const path = pathname.replace(/\/$/, '');
+  const n = NEED[path] ?? NEED_LIKE.find(([re]) => re.test(path))?.[1] ?? NEED_DEFAULT;
   if (n === need) return;
   need = n;
   fitScreen();

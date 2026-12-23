@@ -1,8 +1,9 @@
 # Prime Games: small games, big little wins
 
 An installable phone app (PWA) that holds all our games. It installs as **Prime Games** (Pip, the
-lavender character, on a dark tile); inside, the app calls itself **Prime**. Players type their
-first name once, then pick a game. Every game shares the same name, avatar, settings, scores and
+lavender character, on a dark tile); inside, the app calls itself **Prime**. Players pick a
+**username** once (3–15 lowercase letters, numbers or _; shown as @name everywhere; it can't be
+changed later), then pick a game. Every game shares the same name, avatar, settings, scores and
 room codes.
 
 Games today:
@@ -48,7 +49,7 @@ Every push to `main` runs the tests, builds the app and publishes it with GitHub
 ```
 src/views/      every screen of the design, ported from the design's .dc.html files
                 (markup, styles and keyframes as drawn; the screens feed them data)
-src/screens/    what each screen does: app.tsx (Loading, Welcome, Name, Home, Scores, Settings),
+src/screens/    what each screen does: app.tsx (Loading, Name, Home, Scores, Settings), invite.tsx,
                 online.tsx (Play with a friend), guessing.tsx, xo.tsx
 src/ui/         page frame (scales the 390-wide design to the phone), links, avatars
 src/app/        router, store (playbox:v1: name, avatar, settings, scores, stamps), online rooms API
@@ -100,7 +101,14 @@ the points itself, so nobody can send a made-up score:
 - `streak_claim(player, day, time zone, …)`: one row per player per day in `streak_days`.
 - `leaderboard(player, game, period, scope, rank, time zone)`: the top 50 plus your own place,
   for all games or one, this week (from Monday) / month / year / all time, everyone (the default) or friends,
-  by points or by wins. It returns first names and avatars only.
+  by points or by wins. It returns usernames and avatars only. Invite points count in "all games".
+
+The #1 row is solid purple. Tapping your own rank bar opens a picture of your rank to share or
+save (`prime-rank-<username>.png`): dark indigo, or purple when you are #1.
+
+After a session (leaving a game for Home, or "Back to Play online"), Home shows a **game card**
+with the score and points, to share or download (`src/app/session.ts`, `src/ui/GameCard.tsx`).
+Leaving a game in the middle of a round asks first.
 
 `streak_days` and `friends` are locked like the other tables: only these functions read them.
 
@@ -118,7 +126,28 @@ pg_cron job, `prime-remind`, calls the `remind` edge function at 7 minutes past 
 asks `remind_due()` for the phones due now (they are marked sent in the same step) and sends.
 To stop all reminders: `select cron.unschedule('prime-remind');`
 
+### Usernames, email and invites
+
+- `username_available(u)` / `claim_username(player, u, avatar)`: a username is claimed once, by
+  one player. Reserved: prime, admin, support, help, official, primegames, and any name with "admin".
+- Settings → **Keep your username safe**: an email code (Supabase Auth, `link_recovery`) lets the
+  player get the same username back on a new phone (`recover_player`). Supabase's built-in email
+  only sends to the project's team, so set up custom SMTP (Authentication → Emails → SMTP
+  settings, e.g. with Resend) before friends can use it.
+- **Invite** (`/invite`): a link `…/primegame/?ref=<username>&src=wa|x|ig|more|rank|receipt`.
+  `log_ref_open` counts opens (once per phone), and `record_referral` gives the inviter **200
+  points** once the new player has a username and has finished their first game. Only the
+  inviter gets points. `my_invites` returns opened / joined / points for the Invite screen.
+
 ## Play with a friend
+Live games: each move has a **2-minute clock** kept by the server (`turn_deadline`; in Guessing,
+where both play at once, each player has their own: `deadline_a`, `deadline_b`). When it runs
+out either phone calls `claim_timeout(code, player)` and the other player wins the round
+("Time's up for @name"). Leaving in the middle of a round gives the friend the game; the leaver's
+play is stored with `left_early` and 0 points. There is no Undo or Restart online. Reactions
+(😂 😄 😮 😢 😡 👏 🔥 GG) go over Supabase Realtime broadcast on the room's channel and are not
+stored; each player can send one every 1.5 seconds.
+
 Runs on a free Supabase project. Its connection details are in `.env.production` (public by
 design). Row-level security is on and the app can only call the `hub_*` functions, so nobody can
 read another player's secret.

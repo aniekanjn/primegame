@@ -6,6 +6,7 @@ import { useLocation } from 'react-router';
 import { takeCard, type Session } from '../app/session';
 import { useData } from '../app/store/store';
 import { holdPopups } from '../app/popups';
+import { holdUpdates } from '../app/update';
 import { cardPng, download, sharePng } from '../app/share';
 import { inviteLink } from '../app/invite';
 import './gamecard.css';
@@ -196,10 +197,12 @@ export function GameCardSheet({ session, me, onClose }: { session: Session; me: 
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     holdPopups(true);
+    holdUpdates(true);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => {
       holdPopups(false);
+      holdUpdates(false);
       window.removeEventListener('keydown', onKey);
     };
   }, [onClose]);
