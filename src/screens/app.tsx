@@ -7,6 +7,7 @@ import { SplashView } from '../views/Splash';
 import { NameView } from '../views/Name';
 import { HomeView } from '../views/Home';
 import { ScoresView } from '../views/Scores';
+import { appBuild, updateNow, type UpdateResult } from '../app/update';
 import { SettingsView } from '../views/Settings';
 import { AVATAR_NAMES } from '../ui/Avatar';
 import { STAMP_IDS, at, getData, setAvatar, setUsername, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
@@ -130,6 +131,25 @@ export function NameScreen() {
   );
 }
 
+type UpdState = 'idle' | 'checking' | UpdateResult;
+
+/** Settings · Check for updates: what the row says. */
+function updLabels(st: UpdState) {
+  const ver = `You’re on version ${appBuild()}`;
+  switch (st) {
+    case 'checking':
+      return { updTitle: 'Checking for updates…', updSub: ver, updFg: '#6B6785', updSpin: true, updBusy: true, updPill: '' };
+    case 'latest':
+      return { updTitle: 'You’re up to date ✓', updSub: `${ver}, the newest one`, updFg: '#157A43', updSpin: false, updBusy: false, updPill: '' };
+    case 'updating':
+      return { updTitle: 'Updating…', updSub: 'A new version is coming. Prime will restart in a moment.', updFg: '#4B3FA8', updSpin: true, updBusy: true, updPill: '' };
+    case 'offline':
+      return { updTitle: 'Couldn’t check', updSub: 'No internet. Try again when you’re online.', updFg: '#C62F35', updSpin: false, updBusy: false, updPill: 'Retry' };
+    default:
+      return { updTitle: 'Check for updates', updSub: ver, updFg: '#6B6785', updSpin: false, updBusy: false, updPill: 'Update' };
+  }
+}
+
 /** 3 · Home. Game cards follow the registry; an odd count leaves room for the "More games coming" tile. */
 export function Home() {
   const d = useData();
@@ -235,6 +255,7 @@ export function Settings() {
   const fx = useFx();
   const [recover, setRecover] = useState(false);
   const [mail, setMail] = useState<string | null>(null);
+  const [updState, setUpdState] = useState<UpdState>('idle');
   const refreshMail = () => void myRecovery(profile.deviceId).then(setMail);
   useEffect(refreshMail, [profile.deviceId]);
   const tg = (key: 'sound' | 'vibration', label: string, sub: string) => {
@@ -273,9 +294,18 @@ export function Settings() {
       fx('buzz-tap');
     };
   });
+  const upd = updLabels(updState);
   return (
     <SettingsView
       v={{
+        ...upd,
+        checkUpdate: async () => {
+          if (updState === 'checking' || updState === 'updating') return;
+          fx('tap');
+          setUpdState('checking');
+          const [r] = await Promise.all([updateNow(), new Promise((ok) => setTimeout(ok, 700))]);
+          setUpdState(r);
+        },
         username: profile.username ?? '',
         recoverLabel: mail ? `Saved with ${mail} · Change` : 'Add an email to keep it on a new phone',
         recoverFg: '#4B3FA8',

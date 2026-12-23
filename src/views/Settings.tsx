@@ -333,6 +333,27 @@ export function SettingsView({ v }: { v: any }) {
             <path d="M7 17 17 7M9 7h8v8" />
           </svg>
         </a>
+        <button type="button" onClick={v.checkUpdate} disabled={v.updBusy} aria-live="polite" className="press" style={{display: "flex", alignItems: "center", gap: "12px", padding: "10px 16px 10px 10px", borderRadius: "22px", background: "#F5F5F7", color: "#1B1830", border: "0", font: "inherit", textAlign: "left", cursor: v.updBusy ? "default" : "pointer"}}>
+          <span aria-hidden="true" style={{flex: "none", width: "44px", height: "44px", borderRadius: "14px", background: "#EEEAFE", display: "flex", alignItems: "center", justifyContent: "center"}}>
+            <svg aria-hidden="true" className={v.updSpin ? "pg-upd-spin" : ""} width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4B3FA8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+              <path d="M20 4v5h-5" />
+            </svg>
+          </span>
+          <div style={{flex: "1", display: "flex", flexDirection: "column", gap: "2px"}}>
+            <span style={{fontWeight: "600", fontSize: 'calc(15px * var(--ts, 1))'}}>
+              {v.updTitle}
+            </span>
+            <span style={{fontSize: 'calc(13px * var(--ts, 1))', color: v.updFg}}>
+              {v.updSub}
+            </span>
+          </div>
+          {v.updPill ? (
+            <span style={{flex: "none", height: "32px", padding: "0 14px", borderRadius: "999px", background: "#1B1830", color: "#FFFFFF", display: "flex", alignItems: "center", fontSize: 'calc(13px * var(--ts, 1))', fontWeight: "700"}}>
+              {v.updPill}
+            </span>
+          ) : null}
+        </button>
         <div className="sway" style={{alignSelf: "center", marginTop: "auto", padding: "10px 16px", background: "#FFF4C2", transform: "rotate(-2deg)", boxShadow: "0 8px 16px rgba(27,24,48,.06)", fontFamily: "Caveat, cursive", fontWeight: "700", fontSize: 'calc(19px * var(--ts, 1))', color: "#3D3520"}}>
           scores stay on this phone · Prime 1.0
         </div>

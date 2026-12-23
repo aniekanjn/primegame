@@ -79,14 +79,56 @@ function maybeReload() {
   }
 }
 
+/** The build that is live on the site, or null when it can't be reached. Never cached. */
+async function liveBuild(): Promise<string | null> {
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const build = (await r.json())?.build;
+    return typeof build === 'string' && build ? build : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The version this phone runs, for Settings. */
+export const appBuild = (): string => __BUILD__;
+
+export type UpdateResult = 'latest' | 'updating' | 'offline';
+
+/**
+ * Settings · Check for updates. 'latest' when this is the live version;
+ * 'updating' when a newer one is on the site: the app fetches it and restarts
+ * (from Settings, a calm screen), loading fresh if the worker is slow.
+ */
+export async function updateNow(): Promise<UpdateResult> {
+  const build = await liveBuild();
+  if (!build) return 'offline';
+  if (build === __BUILD__) return 'latest';
+  newest = build;
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) {
+    window.location.reload();
+    return 'updating';
+  }
+  check();
+  window.setTimeout(() => {
+    // the worker hasn't taken over yet: load fresh (asked for, so not limited to once per build)
+    try {
+      localStorage.removeItem(FRESH_KEY);
+    } catch {
+      /* ignore */
+    }
+    void freshLoad();
+  }, 12_000);
+  return 'updating';
+}
+
 /** Is there a newer build on the site? Cheap: a few bytes, never cached. */
 async function poll() {
   if (!navigator.onLine || document.visibilityState === 'hidden') return;
   try {
-    const r = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!r.ok) return;
-    const build = (await r.json())?.build;
-    if (typeof build !== 'string' || !build) return;
+    const build = await liveBuild();
+    if (!build) return;
     if (build === __BUILD__) {
       newest = null;
       return;

@@ -31,3 +31,8 @@ html[data-motion='off'] .conf { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .conf { display: none; }
 }
+
+/* Settings · Check for updates: the arrow turns while it works. */
+@keyframes pg-upd-spin { to { transform: rotate(360deg); } }
+.pg-upd-spin { animation: pg-upd-spin 0.9s linear infinite; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .pg-upd-spin { animation: none; } }
