@@ -43,7 +43,7 @@ export function ChallengeInfoView({ v }: { v: any }) {
           </div>
           <div style={{display: "flex", gap: "10px", padding: "7px 0", borderTop: "0"}}>
             <span style={{flex: "1", fontSize: 'calc(14px * var(--ts, 1))', lineHeight: "1.4", color: "#1B1830"}}>
-              Top performer: the most game points during the challenge
+              Top performer: the #1 player with the most game points during the challenge
             </span>
             <span style={{fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "800", fontSize: 'calc(16px * var(--ts, 1))', color: "#4B3FA8", whiteSpace: "nowrap"}}>
               ₦15,000
@@ -51,10 +51,15 @@ export function ChallengeInfoView({ v }: { v: any }) {
           </div>
           <div style={{display: "flex", gap: "10px", padding: "7px 0", borderTop: "1px solid #EAEAEE"}}>
             <span style={{flex: "1", fontSize: 'calc(14px * var(--ts, 1))', lineHeight: "1.4", color: "#1B1830"}}>
-              Top referrer: the most friends who join with your link and play
+              Top referrer: the #1 player with the most friends who join with your link and play
             </span>
             <span style={{fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "800", fontSize: 'calc(16px * var(--ts, 1))', color: "#4B3FA8", whiteSpace: "nowrap"}}>
               ₦5,000
+            </span>
+          </div>
+          <div style={{display: "flex", gap: "10px", padding: "7px 0", borderTop: "1px solid #EAEAEE"}}>
+            <span style={{flex: "1", fontSize: 'calc(14px * var(--ts, 1))', lineHeight: "1.4", color: "#1B1830", fontWeight: "600"}}>
+              Only the #1 top performer and the #1 top referrer win. There is one prize for each, nothing for 2nd place.
             </span>
           </div>
         </div>
@@ -74,7 +79,7 @@ export function ChallengeInfoView({ v }: { v: any }) {
           </div>
           <div style={{display: "flex", gap: "10px", padding: "7px 0", borderTop: "1px solid #EAEAEE"}}>
             <span style={{flex: "1", fontSize: 'calc(14px * var(--ts, 1))', lineHeight: "1.4", color: "#1B1830"}}>
-              A friend counts after they join with your link, play on 3 different days, finish 5 games and play 1 online game.
+              A friend counts after they join with your link, come back to play in 3 separate sessions, finish 10 games and play 1 online game.
             </span>
           </div>
         </div>

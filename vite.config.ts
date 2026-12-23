@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync } from 'node:fs';
+import { copyFileSync, existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
@@ -17,6 +17,22 @@ function spaFallback(): Plugin {
     closeBundle() {
       const index = resolve(outDir, 'index.html');
       if (existsSync(index)) copyFileSync(index, resolve(outDir, '404.html'));
+    },
+  };
+}
+
+// version.json: the build that is live. Phones fetch it (never cached) to spot
+// a new version within a minute, see src/app/update.ts. Not in the offline cache.
+function versionFile(build: string): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'version-file',
+    apply: 'build',
+    configResolved(c) {
+      outDir = resolve(c.root, c.build.outDir);
+    },
+    closeBundle() {
+      writeFileSync(resolve(outDir, 'version.json'), JSON.stringify({ build }));
     },
   };
 }
@@ -69,5 +85,6 @@ export default defineConfig({
       },
     }),
     spaFallback(),
+    versionFile(BUILD),
   ],
 });

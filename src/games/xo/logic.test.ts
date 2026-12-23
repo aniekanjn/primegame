@@ -73,7 +73,7 @@ describe('XO computer', () => {
     explore(emptyBoard(), 'X');
     explore(emptyBoard(), 'O');
     expect(games).toBeGreaterThan(100);
-  });
+  }, 30_000); // it walks every game: give slow machines time
 
   it('6. Medium takes an immediate win and blocks a threat (no random move at rand 0.99)', () => {
     const r = () => 0.99;

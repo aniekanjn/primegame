@@ -112,7 +112,7 @@ export async function ping(force = false): Promise<void> {
   lastPing = now;
   lastPlace = place;
   try {
-    await rpc('stats_ping', { ...w, p_place: place, p_installed: installed(), p_lifetime: lifetime() });
+    await rpc('stats_ping', { ...w, p_place: place, p_installed: installed(), p_lifetime: lifetime(), p_build: __BUILD__ });
     await flush();
     await syncStreak();
     startReminders();

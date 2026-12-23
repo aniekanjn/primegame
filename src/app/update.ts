@@ -7,16 +7,29 @@
  * in vite.config.ts). The page then reloads into the new version, but only on
  * a calm screen: never in the middle of a game, a room or typing a name. If a
  * game is on, the reload waits until the player is back on a calm screen.
+ *
+ * Spotting a new version fast: every minute while the app is on screen (and
+ * each time it comes back), it fetches version.json, never from a cache. When
+ * that names a newer build, the worker is told to fetch it at once. If the
+ * worker has not brought it within 90 seconds (an old worker stuck waiting,
+ * a broken cache), the app drops its offline copy and loads fresh from the
+ * site, once per build, on a calm screen.
  */
 
 /** Screens where a quick reload loses nothing. */
 const CALM = /^\/(home|scores|settings|points|history|leaderboard(\/\w+)?|play\/(guessing|xo|walls)(\/settings)?)?\/?$/;
 const CHECK_EVERY = 30 * 60 * 1000;
+const POLL_EVERY = 60 * 1000;
+const STUCK_AFTER = 90 * 1000;
 const RELOAD_KEY = 'pg:reloaded-at';
+const FRESH_KEY = 'pg:fresh-load-for';
 
 let calm = false;
 let held = 0;
 let pending = false;
+let stuck = false;
+let newest: string | null = null;
+let newestSeenAt = 0;
 let reg: ServiceWorkerRegistration | null = null;
 
 let retry = 0;
@@ -38,8 +51,58 @@ function reloadNow(): boolean {
   return true;
 }
 
+/** Last resort: forget the offline copy and load the site fresh (once per build). */
+async function freshLoad() {
+  try {
+    if (localStorage.getItem(FRESH_KEY) === newest) return;
+    localStorage.setItem(FRESH_KEY, newest ?? '');
+  } catch {
+    return;
+  }
+  try {
+    const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
+    await Promise.all(regs.map((r) => r.unregister()));
+    if ('caches' in window) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+  } catch {
+    /* reload anyway */
+  }
+  window.location.reload();
+}
+
 function maybeReload() {
-  if (pending && calm && held === 0 && reloadNow()) pending = false;
+  if (!calm || held > 0) return;
+  if (pending) {
+    if (reloadNow()) pending = false;
+  } else if (stuck) {
+    stuck = false;
+    void freshLoad();
+  }
+}
+
+/** Is there a newer build on the site? Cheap: a few bytes, never cached. */
+async function poll() {
+  if (!navigator.onLine || document.visibilityState === 'hidden') return;
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const build = (await r.json())?.build;
+    if (typeof build !== 'string' || !build) return;
+    if (build === __BUILD__) {
+      newest = null;
+      return;
+    }
+    if (newest !== build) {
+      newest = build;
+      newestSeenAt = Date.now();
+    }
+    check();
+    if (!reg || Date.now() - newestSeenAt > STUCK_AFTER) {
+      stuck = true;
+      maybeReload();
+    }
+  } catch {
+    /* offline or the site is down: try next time */
+  }
 }
 
 /** Something on screen would be lost by a reload (the game card): wait until it closes. */
@@ -62,7 +125,13 @@ function check() {
 }
 
 export function startUpdates() {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  if (!import.meta.env.PROD) return;
+  if (!('serviceWorker' in navigator)) {
+    // No offline copy here: the version check alone reloads into a new build.
+    window.setInterval(() => void poll(), POLL_EVERY);
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void poll());
+    return;
+  }
   const base = import.meta.env.BASE_URL;
   // Did a worker already run this page? If not, the first takeover is the first install, not an update.
   let hadController = !!navigator.serviceWorker.controller;
@@ -86,10 +155,17 @@ export function startUpdates() {
   if (document.readyState === 'complete') void register();
   else window.addEventListener('load', () => void register(), { once: true });
 
+  const both = () => {
+    check();
+    void poll();
+  };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') check();
+    if (document.visibilityState === 'visible') both();
   });
-  window.addEventListener('online', check);
-  window.addEventListener('pageshow', (e) => (e as PageTransitionEvent).persisted && check());
+  window.addEventListener('online', both);
+  window.addEventListener('focus', () => void poll());
+  window.addEventListener('pageshow', (e) => (e as PageTransitionEvent).persisted && both());
   window.setInterval(check, CHECK_EVERY);
+  window.setInterval(() => void poll(), POLL_EVERY);
+  window.setTimeout(() => void poll(), 3000);
 }

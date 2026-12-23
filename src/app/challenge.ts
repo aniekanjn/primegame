@@ -8,7 +8,7 @@ import { onlineConfigured, rpc } from './online/api';
 import { getData } from './store/store';
 
 /** The channel link; one place to change it. */
-export const WHATSAPP_CHANNEL_URL = 'https://whatsapp.com/channel/primegames';
+export const WHATSAPP_CHANNEL_URL = 'https://whatsapp.com/channel/0029Vb9kjyx30LKV7usfZ838';
 
 export interface ChallengeState {
   active: boolean;

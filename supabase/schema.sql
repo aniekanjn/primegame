@@ -948,8 +948,11 @@ begin
     last_seen = now();
 end $$;
 
+-- p_build: which version of the app the phone runs (to see that updates arrive).
+alter table players add column if not exists build text;
+drop function if exists stats_ping(uuid, text, int, text, boolean, jsonb);
 create or replace function stats_ping(p_player uuid, p_name text, p_avatar int, p_place text,
-                                      p_installed boolean, p_lifetime jsonb)
+                                      p_installed boolean, p_lifetime jsonb, p_build text default null)
 returns void language plpgsql security definer set search_path = public as $$
 begin
   if p_player is null then return; end if;
@@ -957,6 +960,7 @@ begin
   update players set
     place = case when p_place ~ '^[a-z-]{1,20}$' then p_place else null end,
     installed = coalesce(p_installed, false) or installed,
+    build = case when p_build ~ '^[A-Za-z0-9:T-]{1,20}$' then p_build else build end,
     lifetime = case when p_lifetime is null then lifetime else stats_clean_lifetime(p_lifetime) end
   where id = p_player;
 end $$;
@@ -1891,8 +1895,9 @@ $$;
 --    streak or invite points; those live in other tables). Online wins
 --    count only when the room's server score backs them up (plays.verified).
 --  * top referrer: friends who joined with your link during the challenge
---    and really play: games on 3 different days, 5 finished games, 1 online
+--    and really play: 3 separate sessions, 10 finished games, 1 online
 --    game, by the end. At most 30 per person.
+-- Only the #1 of each wins.
 -- The owner checks the top 5 by hand before paying.
 -- =====================================================================
 create table if not exists challenges (
@@ -1923,16 +1928,20 @@ $$;
 create or replace function challenge_friends(c challenges)
 returns table(referrer uuid, friends int, last_at timestamptz)
 language sql stable security definer set search_path = public as $$
+  -- a session: playing again after 30 minutes or more without a game
   select x.referrer, least(count(*), 30)::int, max(x.created_at)
   from referrals x
   join players q on q.id = x.referred_player
+  cross join lateral (
+    select count(*) filter (where g.prev is null or g.created_at - g.prev >= interval '30 minutes') as sessions,
+           count(*) as games,
+           count(*) filter (where g.mode = 'friend') as online
+    from (select pl.created_at, pl.mode, lag(pl.created_at) over (order by pl.created_at) as prev
+          from plays pl
+          where pl.player_id = x.referred_player and pl.created_at < c.ends_at and not pl.left_early) g
+  ) st
   where q.first_seen >= c.starts_at and q.first_seen < c.ends_at
-    and (select count(distinct (pl.created_at at time zone 'Africa/Lagos')::date) from plays pl
-          where pl.player_id = x.referred_player and pl.created_at < c.ends_at and not pl.left_early) >= 3
-    and (select count(*) from plays pl
-          where pl.player_id = x.referred_player and pl.created_at < c.ends_at and not pl.left_early) >= 5
-    and exists (select 1 from plays pl
-          where pl.player_id = x.referred_player and pl.created_at < c.ends_at and pl.mode = 'friend' and not pl.left_early)
+    and st.sessions >= 3 and st.games >= 10 and st.online >= 1
   group by x.referrer
 $$;
 
@@ -1987,9 +1996,9 @@ begin
                               'referrer', coalesce(ended and w_ref = p_player, false)));
 end $$;
 
--- The challenge: dates are set by the owner (Africa/Lagos). Off until then.
+-- The first challenge: 24 Dec 2026 08:00 to 27 Dec 08:00, Lagos time (set by the owner).
 insert into challenges(id, title, starts_at, ends_at, active)
-  values ('ch1', '₦20,000 Challenge', '2027-01-01 00:00+01', '2027-01-04 00:00+01', false)
+  values ('ch1', '₦20,000 Challenge', '2026-12-24 08:00+01', '2026-12-27 08:00+01', true)
   on conflict (id) do nothing;
 
 -- =====================================================================
@@ -2113,7 +2122,7 @@ grant execute on function hub_start(text, uuid) to anon, authenticated;
 grant execute on function hub_move(text, uuid, jsonb) to anon, authenticated;
 grant execute on function hub_next_round(text, uuid) to anon, authenticated;
 grant execute on function hub_leave_room(text, uuid) to anon, authenticated;
-grant execute on function stats_ping(uuid, text, int, text, boolean, jsonb) to anon, authenticated;
+grant execute on function stats_ping(uuid, text, int, text, boolean, jsonb, text) to anon, authenticated;
 grant execute on function stats_play(uuid, text, int, text, text, text, text, int) to anon, authenticated;
 grant execute on function stats_play(uuid, text, int, text, text, text, text, int, int, int, int, text) to anon, authenticated;
 grant execute on function streak_claim(uuid, text, text, text, int) to anon, authenticated;
