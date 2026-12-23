@@ -873,10 +873,15 @@ export function WallsOnlinePlay() {
   };
 
   let waitingText = `${friend}’s move`;
-  if (gone) waitingText = cancelled ? 'The room closed' : `${friend} left the game`;
+  if (gone || live.friendLeft) waitingText = cancelled ? 'The room closed' : `${friend} left the game`;
   else if (!state) waitingText = 'Connecting…';
   else if (status === 'waiting' || status === 'ready') waitingText = `Starting with ${friend}…`;
-  const overText = g.winner ? (g.winner === me ? { text: 'You made it across!', good: true } : { text: `${friend} got there first`, good: false }) : undefined;
+  const timeUp = status === 'finished' ? state?.timeout : null;
+  const overText = live.friendLeft
+    ? { text: `${friend} left the game`, good: true }
+    : timeUp
+      ? timeUp.who === live.role ? { text: 'You ran out of time', good: false } : { text: `Time’s up for ${friend}`, good: true }
+      : g.winner ? (g.winner === me ? { text: 'You made it across!', good: true } : { text: `${friend} got there first`, good: false }) : undefined;
   const v = playVals(
     {
       g,

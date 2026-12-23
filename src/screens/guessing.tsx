@@ -480,7 +480,9 @@ export function GuessOnlinePlay() {
   const me = g?.me;
   const op = g?.opponent;
   let note: string | undefined;
-  if (gone) note = closed ? 'The room closed' : `${friend} left the game`;
+  const timeUp = status === 'finished' ? state?.timeout : null;
+  if (gone || live.friendLeft) note = closed ? 'The room closed' : `${friend} left the game`;
+  else if (timeUp) note = timeUp.who === live.role ? 'You ran out of time' : `Time’s up for ${friend}`;
   else if (!state) note = 'Connecting…';
   else if (status === 'ready' || status === 'waiting') note = `Starting with ${friend}…`;
   else if (status === 'playing' && me?.done) note = me.found ? `Found it! Waiting for ${friend}…` : `Out of tries. Waiting for ${friend}…`;
@@ -489,7 +491,7 @@ export function GuessOnlinePlay() {
     level,
     guess: status === 'finished' ? '' : guess,
     guesses,
-    status: status === 'finished' ? (me?.found ? 'won' : 'lost') : status === 'playing' && !me?.done && !gone ? 'play' : 'wait',
+    status: status === 'finished' && (live.friendLeft || timeUp) && !me?.found ? 'wait' : status === 'finished' ? (me?.found ? 'won' : 'lost') : status === 'playing' && !me?.done && !gone ? 'play' : 'wait',
     secret: g?.secret ?? null,
     err: err.text,
     errN: err.n,

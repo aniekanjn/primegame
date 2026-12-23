@@ -447,7 +447,7 @@ export function XoOnlinePlay() {
   useBackGuard(playing && !live.friendLeft, live.openLeave);
 
   let turnText = `Your turn, ${at(d.profile.username ?? d.profile.name)}`;
-  if (gone) turnText = cancelled ? 'The room closed' : `${f} left the game`;
+  if (gone || live.friendLeft) turnText = cancelled ? 'The room closed' : `${f} left the game`;
   else if (!state) turnText = 'Connecting…';
   else if (status === 'waiting' || status === 'ready') turnText = `Starting with ${f}…`;
   else if (w) turnText = w.mark === myMark ? 'Three in a row!' : `${f} got three`;
