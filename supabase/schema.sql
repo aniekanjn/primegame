@@ -1174,6 +1174,9 @@ alter table plays add column if not exists points int not null default 0;
 alter table plays add column if not exists tries_left int;
 alter table plays add column if not exists walls_left int;
 alter table plays add column if not exists moves int;
+alter table plays add column if not exists room_code text;
+-- false: an online win the room's server score doesn't back up (it doesn't count for the challenge)
+alter table plays add column if not exists verified boolean not null default true;
 create index if not exists plays_player_created on plays(player_id, created_at desc);
 
 create table if not exists streak_days (
@@ -1244,6 +1247,7 @@ declare
   mv int := case when p_moves between 1 and 500 then p_moves else null end;
   pts int;
   r rooms%rowtype;
+  ok boolean := true;
 begin
   if p_player is null or not hub_game_known(p_game)
      or p_mode not in ('solo', 'computer', 'friend', 'phone')
@@ -1259,9 +1263,16 @@ begin
   -- at most 300 game points an hour
   pts := least(pts, greatest(0, 300 - coalesce((select sum(points) from plays
            where player_id = p_player and created_at > now() - interval '1 hour'), 0)))::int;
-  insert into plays(player_id, game_id, mode, result, level, tries, points, tries_left, walls_left, moves)
+  -- an online win counts for the challenge only if the room's score on the server backs it up
+  if p_mode = 'friend' and p_result = 'win' then
+    select * into r from rooms where code = upper(coalesce(p_room, '')) and p_player in (host_id, guest_id) and guest_id is not null;
+    ok := found and coalesce((r.score ->> case when r.host_id = p_player then 'host' else 'guest' end)::int, 0)
+          > (select count(*) from plays where player_id = p_player and room_code = r.code and result = 'win' and verified);
+  end if;
+  insert into plays(player_id, game_id, mode, result, level, tries, points, tries_left, walls_left, moves, room_code, verified)
     values (p_player, p_game, p_mode, p_result, lv,
-            case when p_tries between 0 and 100 then p_tries else null end, pts, tl, wl, mv);
+            case when p_tries between 0 and 100 then p_tries else null end, pts, tl, wl, mv,
+            case when p_mode = 'friend' and p_room ~ '^[A-Za-z0-9]{4}$' then upper(p_room) end, ok);
   -- online: both players become friends
   if p_mode = 'friend' and p_room ~ '^[A-Za-z0-9]{4}$' then
     select * into r from rooms where code = upper(p_room) and p_player in (host_id, guest_id) and guest_id is not null;
@@ -1828,7 +1839,7 @@ revoke all on ref_opens, referrals from anon, authenticated;
 
 create or replace function hub_src(p text) returns text
 language sql immutable set search_path = public, pg_catalog as $$
-  select case when p in ('wa', 'x', 'ig', 'share', 'copy', 'receipt', 'rank', 'room') then p else 'link' end
+  select case when p in ('wa', 'x', 'ig', 'share', 'copy', 'receipt', 'rank', 'room', 'challenge') then p else 'link' end
 $$;
 
 create or replace function log_ref_open(p_ref text, p_src text, p_device text) returns void
@@ -1871,6 +1882,115 @@ language sql stable security definer set search_path = public as $$
         where r.referrer = p.id order by r.created_at desc limit 3) t), '[]'::jsonb))
   from players p where p.id = p_player
 $$;
+
+-- =====================================================================
+-- The ₦20,000 Challenge (23 Dec update). One row per challenge: the dates
+-- and prizes live here, so they change in one place and the phone can't
+-- fake them. Standings are worked out here too:
+--  * top performer: game points earned between starts_at and ends_at (no
+--    streak or invite points; those live in other tables). Online wins
+--    count only when the room's server score backs them up (plays.verified).
+--  * top referrer: friends who joined with your link during the challenge
+--    and really play: games on 3 different days, 5 finished games, 1 online
+--    game, by the end. At most 30 per person.
+-- The owner checks the top 5 by hand before paying.
+-- =====================================================================
+create table if not exists challenges (
+  id text primary key,
+  title text not null,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  prize_performer int not null default 15000,
+  prize_referrer int not null default 5000,
+  active boolean not null default false,
+  check (ends_at > starts_at)
+);
+alter table challenges enable row level security;
+revoke all on challenges from anon, authenticated;
+
+-- Points per player in a challenge (game points only).
+create or replace function challenge_points(c challenges)
+returns table(player_id uuid, points int, last_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.player_id, sum(p.points)::int, max(p.created_at)
+  from plays p
+  where p.created_at >= c.starts_at and p.created_at < c.ends_at
+    and p.mode <> 'phone' and not p.left_early and p.verified and p.points > 0
+  group by p.player_id
+$$;
+
+-- Friends each player brought in who count.
+create or replace function challenge_friends(c challenges)
+returns table(referrer uuid, friends int, last_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select x.referrer, least(count(*), 30)::int, max(x.created_at)
+  from referrals x
+  join players q on q.id = x.referred_player
+  where q.first_seen >= c.starts_at and q.first_seen < c.ends_at
+    and (select count(distinct (pl.created_at at time zone 'Africa/Lagos')::date) from plays pl
+          where pl.player_id = x.referred_player and pl.created_at < c.ends_at and not pl.left_early) >= 3
+    and (select count(*) from plays pl
+          where pl.player_id = x.referred_player and pl.created_at < c.ends_at and not pl.left_early) >= 5
+    and exists (select 1 from plays pl
+          where pl.player_id = x.referred_player and pl.created_at < c.ends_at and pl.mode = 'friend' and not pl.left_early)
+  group by x.referrer
+$$;
+
+-- The challenge for Home and the Leaderboard: { active: false } when there is
+-- none to show (not started, switched off, or ended more than 7 days ago).
+-- { id, title, starts_at, ends_at, server_now, ended, prizes, rank, points,
+--   to_first, friends, won: { performer, referrer } }
+create or replace function challenge_state(p_player uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  c challenges%rowtype;
+  my_pts int := 0;
+  my_last timestamptz;
+  top int := 0;
+  rk int;
+  fr int := 0;
+  ended boolean;
+  w_perf uuid;
+  w_ref uuid;
+begin
+  select * into c from challenges
+    where active and starts_at <= now() and now() < ends_at + interval '7 days'
+    order by starts_at desc limit 1;
+  if not found then return jsonb_build_object('active', false); end if;
+  ended := now() >= c.ends_at;
+  select coalesce(max(t.points), 0) into top from challenge_points(c) t;
+  select t.points, t.last_at into my_pts, my_last from challenge_points(c) t where t.player_id = p_player;
+  my_pts := coalesce(my_pts, 0);
+  -- ties: whoever got there first ranks higher
+  select 1 + count(*) into rk from challenge_points(c) t
+    where t.points > my_pts or (t.points = my_pts and my_last is not null and t.last_at < my_last)
+       or (my_last is null and t.points > 0);
+  select coalesce((select t.friends from challenge_friends(c) t where t.referrer = p_player), 0) into fr;
+  if ended then
+    select t.player_id into w_perf from challenge_points(c) t order by t.points desc, t.last_at asc limit 1;
+    select t.referrer into w_ref from challenge_friends(c) t order by t.friends desc, t.last_at asc limit 1;
+  end if;
+  return jsonb_build_object(
+    'active', true,
+    'id', c.id,
+    'title', c.title,
+    'starts_at', c.starts_at,
+    'ends_at', c.ends_at,
+    'server_now', now(),
+    'ended', ended,
+    'prizes', jsonb_build_object('performer', c.prize_performer, 'referrer', c.prize_referrer),
+    'rank', rk,
+    'points', my_pts,
+    'to_first', greatest(0, top - my_pts),
+    'friends', fr,
+    'won', jsonb_build_object('performer', coalesce(ended and w_perf = p_player, false),
+                              'referrer', coalesce(ended and w_ref = p_player, false)));
+end $$;
+
+-- The challenge: dates are set by the owner (Africa/Lagos). Off until then.
+insert into challenges(id, title, starts_at, ends_at, active)
+  values ('ch1', '₦20,000 Challenge', '2027-01-01 00:00+01', '2027-01-04 00:00+01', false)
+  on conflict (id) do nothing;
 
 -- =====================================================================
 -- Play reminders. A phone with reminders on (the default; Settings can turn
@@ -2010,6 +2130,7 @@ grant execute on function link_recovery(uuid), recover_player() to authenticated
 grant execute on function my_recovery(uuid) to anon, authenticated;
 grant execute on function log_ref_open(text, text, text), record_referral(uuid, text, text), my_invites(uuid) to anon, authenticated;
 grant execute on function claim_timeout(text, uuid) to anon, authenticated;
+grant execute on function challenge_state(uuid) to anon, authenticated;
 -- The edge function uses the service role.
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then

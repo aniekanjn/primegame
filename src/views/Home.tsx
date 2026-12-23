@@ -249,6 +249,7 @@ export function HomeView({ v }: { v: any }) {
             ))}
           </span>
         </a>
+        {v.challenge}
         <div style={{display: "flex", alignItems: "flex-end", justifyContent: "space-between"}}>
           <span style={{fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(20px * var(--ts, 1))', letterSpacing: "-0.02em"}}>
             Your games

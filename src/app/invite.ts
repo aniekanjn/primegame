@@ -8,9 +8,9 @@ import { addBonusPoints, getData } from './store/store';
 export const REFERRAL_POINTS = 200;
 const REF_KEY = 'pg:ref';
 const SEEN_KEY = 'pg:ref-points-seen';
-const SRCS = ['wa', 'x', 'ig', 'share', 'copy', 'receipt', 'rank', 'room'];
+const SRCS = ['wa', 'x', 'ig', 'share', 'copy', 'receipt', 'rank', 'room', 'challenge'];
 
-export type Src = 'wa' | 'x' | 'ig' | 'share' | 'copy' | 'receipt' | 'rank' | 'room';
+export type Src = 'wa' | 'x' | 'ig' | 'share' | 'copy' | 'receipt' | 'rank' | 'room' | 'challenge';
 
 export const APP_URL = () => new URL(import.meta.env.BASE_URL, window.location.origin).href;
 

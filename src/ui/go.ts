@@ -25,6 +25,7 @@ export const PATHS: Record<string, string> = {
   'Walls-Settings': '/play/walls/settings',
   Leaderboard: '/leaderboard',
   Points: '/points',
+  'Challenge-Info': '/challenge',
   History: '/history',
   'Guess-Leaders': '/leaderboard/guessing',
   'X-Leaders': '/leaderboard/xo',

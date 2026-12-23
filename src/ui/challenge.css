@@ -1,0 +1,8 @@
+/* WhatsApp channel pop-up (23 Dec update). */
+@keyframes pgwa-pop{0%{opacity:0;transform:translate(-50%,-46%) scale(.94)}100%{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes pgwa-fade{from{opacity:0}}
+@keyframes pgwa-fly{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(3px,-4px) rotate(-6deg)}}
+.pgwa-pop{transform:translate(-50%,-50%);animation:pgwa-pop 380ms 250ms cubic-bezier(.34,1.3,.64,1) both}
+.pgwa-fade{animation:pgwa-fade 260ms ease-out both}
+.pgwa-fly{animation:pgwa-fly 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@media (prefers-reduced-motion: reduce){.pgwa-fly{animation:none}.pgwa-pop{animation:pgwa-fade 200ms ease-out both}}

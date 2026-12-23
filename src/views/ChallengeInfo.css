@@ -1,0 +1,55 @@
+.s-ChallengeInfo svg{overflow:visible}
+@keyframes ChallengeInfo-shakeA{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes ChallengeInfo-shakeB{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.s-ChallengeInfo .shakeA{animation:ChallengeInfo-shakeA 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-ChallengeInfo .shakeB{animation:ChallengeInfo-shakeB 360ms cubic-bezier(.36,.07,.19,.97) both}
+.s-ChallengeInfo{margin:0;font-family:Inter,system-ui,sans-serif;color:#1B1830}
+.s-ChallengeInfo a{color:#1B1830;text-decoration:none}
+.s-ChallengeInfo a:hover{color:#1B1830}
+.s-ChallengeInfo .press{transition:transform 120ms cubic-bezier(.22,1,.36,1)}
+.s-ChallengeInfo .press:active{transform:scale(.97)}
+@keyframes ChallengeInfo-sheet{from{transform:translateY(100%)}}
+.s-ChallengeInfo .sheet{animation:ChallengeInfo-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes ChallengeInfo-fade{from{opacity:0}}
+.s-ChallengeInfo .fade{animation:ChallengeInfo-fade 240ms ease-out both}
+@keyframes ChallengeInfo-wave2{50%{transform:rotate(24deg)}}
+.s-ChallengeInfo .wave2{transform-box:fill-box;transform-origin:0% 100%;animation:ChallengeInfo-wave2 1.3s 150ms cubic-bezier(.65,0,.35,1) infinite}
+@keyframes ChallengeInfo-rise{from{opacity:0;transform:translateY(12px)}}
+.s-ChallengeInfo .rise{animation:ChallengeInfo-rise 380ms cubic-bezier(.22,1,.36,1) both}
+@keyframes ChallengeInfo-blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.s-ChallengeInfo .blink{transform-box:fill-box;transform-origin:center;animation:ChallengeInfo-blink 4s infinite}
+@keyframes ChallengeInfo-bob{50%{transform:translateY(-5px)}}
+.s-ChallengeInfo .bob{animation:ChallengeInfo-bob 3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes ChallengeInfo-wave{50%{transform:rotate(-22deg)}}
+.s-ChallengeInfo .wave{transform-box:fill-box;transform-origin:100% 100%;animation:ChallengeInfo-wave 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes ChallengeInfo-pulse{0%{box-shadow:0 0 0 0 rgba(140,125,235,.55)}100%{box-shadow:0 0 0 8px rgba(140,125,235,0)}}
+.s-ChallengeInfo .pulse{animation:ChallengeInfo-pulse 1.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes ChallengeInfo-zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+.s-ChallengeInfo .zz{animation:ChallengeInfo-zz 2.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes ChallengeInfo-draw{from{stroke-dashoffset:1}}
+.s-ChallengeInfo .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:ChallengeInfo-draw 900ms 400ms cubic-bezier(.65,0,.35,1) both}
+@keyframes ChallengeInfo-flick{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.05)}}
+.s-ChallengeInfo .flick{transform-origin:50% 100%;animation:ChallengeInfo-flick 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes ChallengeInfo-today{0%,100%{box-shadow:0 0 0 0 rgba(183,172,250,.7)}50%{box-shadow:0 0 0 5px rgba(183,172,250,0)}}
+.s-ChallengeInfo .today{animation:ChallengeInfo-today 1.8s ease-out infinite}
+@keyframes ChallengeInfo-stampin{0%{opacity:0;transform:scale(1.8) rotate(-12deg)}60%{opacity:1;transform:scale(.92) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+.s-ChallengeInfo .stampin{animation:ChallengeInfo-stampin 520ms 500ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes ChallengeInfo-burst{0%{opacity:0;transform:translateY(10px) scale(.8)}100%{opacity:1;transform:none}}
+.s-ChallengeInfo .burst{animation:ChallengeInfo-burst 420ms 700ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes ChallengeInfo-sheet{from{transform:translateY(100%)}}
+.s-ChallengeInfo .sheet{animation:ChallengeInfo-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes ChallengeInfo-fade{from{opacity:0}}
+.s-ChallengeInfo .fade{animation:ChallengeInfo-fade 240ms ease-out both}
+@keyframes ChallengeInfo-flick{0%,100%{transform:rotate(-3deg) scaleY(1)}50%{transform:rotate(3deg) scaleY(1.05)}}
+.s-ChallengeInfo .flick{transform-origin:50% 100%;animation:ChallengeInfo-flick 1.6s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes ChallengeInfo-today{0%,100%{box-shadow:0 0 0 0 rgba(183,172,250,.7)}50%{box-shadow:0 0 0 5px rgba(183,172,250,0)}}
+.s-ChallengeInfo .today{animation:ChallengeInfo-today 1.8s ease-out infinite}
+@keyframes ChallengeInfo-stampin{0%{opacity:0;transform:scale(1.8) rotate(-12deg)}60%{opacity:1;transform:scale(.92) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+.s-ChallengeInfo .stampin{animation:ChallengeInfo-stampin 520ms 500ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes ChallengeInfo-burst{0%{opacity:0;transform:translateY(10px) scale(.8)}100%{opacity:1;transform:none}}
+.s-ChallengeInfo .burst{animation:ChallengeInfo-burst 420ms 700ms cubic-bezier(.34,1.4,.64,1) both}
+@keyframes ChallengeInfo-sheet{from{transform:translateY(100%)}}
+.s-ChallengeInfo .sheet{animation:ChallengeInfo-sheet 340ms cubic-bezier(.22,1,.36,1) both}
+@keyframes ChallengeInfo-fade{from{opacity:0}}
+.s-ChallengeInfo .fade{animation:ChallengeInfo-fade 240ms ease-out both}
+@media (prefers-reduced-motion: reduce){.s-ChallengeInfo *, .s-ChallengeInfo{animation:none!important;transition:none!important}}

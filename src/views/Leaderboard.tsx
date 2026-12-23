@@ -111,6 +111,7 @@ export function LeaderboardView({ v }: { v: any }) {
             ))}
           </div>
         </div>
+        {v.challenge}
         <div style={{display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: "2px"}}>
           <span style={{fontSize: 'calc(11px * var(--ts, 1))', fontWeight: "600", letterSpacing: ".1em", textTransform: "uppercase", color: "#6B6785"}}>
             {v.listTitle}
@@ -477,6 +478,7 @@ export function LeaderboardView({ v }: { v: any }) {
           </div>
         </>
       ) : null}
+      {v.challengeSheet}
       {v.overlay}
     </div>
   )

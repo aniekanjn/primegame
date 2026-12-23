@@ -20,6 +20,7 @@ import { useFx } from '../app/feedback';
 import { setNotify, useNotifyOn } from '../app/notify';
 import { GAME_IDS } from '../games/registry';
 import { StreakSheet, homeStreakVals, recentRows, useDailyStreak } from './points';
+import { askChannelOnHome, ChallengeHome, ChannelPrompt, takeChannelPrompt } from './challenge';
 import { useBoard } from '../app/leaders';
 import { weekPoints } from '../app/store/store';
 
@@ -69,6 +70,7 @@ export function NameScreen() {
   const state: UState = st.for === name ? st.state : 'checking';
   const done = (u: string) => {
     setUsername(u);
+    askChannelOnHome(); // the WhatsApp channel pop-up, once, over Home
     askReminders(); // play reminders are on by default: the phone asks once, on this tap
     navigate('/home', { replace: true });
   };
@@ -136,10 +138,12 @@ export function Home() {
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState(takeCard);
   const streak = useDailyStreak();
+  const [channel, setChannel] = useState(takeChannelPrompt);
   return (
     <HomeView
       v={{
         ...homeStreakVals(d),
+        challenge: <ChallengeHome />,
         on: { Streak: streak.show },
         overlay: card ? (
           <GameCardSheet
@@ -147,6 +151,8 @@ export function Home() {
             me={{ username: d.profile.username ?? d.profile.name ?? 'you', avatar: d.profile.avatar }}
             onClose={() => setCard(null)}
           />
+        ) : channel ? (
+          <ChannelPrompt onClose={() => setChannel(false)} />
         ) : streak.open ? (
           <StreakSheet onClose={streak.hide} />
         ) : null,

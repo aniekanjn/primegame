@@ -19,6 +19,7 @@ import { useBoard, type BoardGame, type BoardPeriod, type BoardRank, type BoardR
 import { useFx } from '../app/feedback';
 import { holdPopups } from '../app/popups';
 import { askReminders } from '../app/remind';
+import { useChallengeBoard } from './challenge';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -491,7 +492,8 @@ export function Leaderboard() {
   const back = useBack('/home');
   const [s, set] = useBoardState('all');
   const v = useBoardVals(s, set, s.open);
-  return <LeaderboardView v={{ ...v, on: { Scores: back } }} />;
+  const ch = useChallengeBoard();
+  return <LeaderboardView v={{ ...v, challenge: ch.banner, challengeSheet: ch.sheet, on: { Scores: back } }} />;
 }
 
 /** One game's leaderboard (/leaderboard/guessing|xo|walls), from the 🏆 on its start screen. */
