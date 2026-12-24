@@ -336,8 +336,10 @@ export function SettingsView({ v }: { v: any }) {
         <button type="button" onClick={v.openHelp} aria-label={v.helpAria} className="press" style={{display: "flex", alignItems: "center", gap: "12px", padding: "10px 16px 10px 10px", borderRadius: "22px", background: "#F5F5F7", color: "#1B1830", border: "0", font: "inherit", textAlign: "left", cursor: "pointer"}}>
           <span aria-hidden="true" style={{flex: "none", width: "44px", height: "44px", borderRadius: "14px", background: "#4B3FA8", display: "flex", alignItems: "center", justifyContent: "center"}}>
             <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 0 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z" />
-              <path d="M21 16v2a4 4 0 0 1-4 4h-5" />
+              <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+              <circle cx="8" cy="12" r="1.1" fill="#FFFFFF" stroke="none" />
+              <circle cx="12" cy="12" r="1.1" fill="#FFFFFF" stroke="none" />
+              <circle cx="16" cy="12" r="1.1" fill="#FFFFFF" stroke="none" />
             </svg>
           </span>
           <div style={{flex: "1", display: "flex", flexDirection: "column", gap: "2px"}}>
