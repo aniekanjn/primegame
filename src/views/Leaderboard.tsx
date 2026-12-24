@@ -2,6 +2,7 @@
 /* Ported from Leaderboard.dc.html. */
 import { Fragment } from 'react'
 import { go } from '../ui/go'
+import { WHATSAPP_CHANNEL_URL } from '../app/challenge'
 import { Avatar } from '../ui/Avatar'
 import './Leaderboard.css'
 
@@ -111,6 +112,25 @@ export function LeaderboardView({ v }: { v: any }) {
             ))}
           </div>
         </div>
+        <a href={WHATSAPP_CHANNEL_URL} target="_blank" rel="noopener" className="press" aria-label="Join our WhatsApp community. Challenge news, winners and new games. Opens WhatsApp." style={{display: "flex", alignItems: "center", gap: "12px", padding: "10px 16px 10px 10px", borderRadius: "22px", background: "#F5F5F7", color: "#1B1830"}}>
+          <span aria-hidden="true" style={{flex: "none", width: "44px", height: "44px", borderRadius: "14px", background: "#25D366", display: "flex", alignItems: "center", justifyContent: "center"}}>
+            <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24">
+              <path d="M12 2.2a9.8 9.8 0 0 0-8.4 14.9L2.3 21.7l4.7-1.2A9.8 9.8 0 1 0 12 2.2z" fill="#FFFFFF" />
+              <path d="M8.7 7.2c.2-.4.4-.4.7-.4h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .6l-.5.7c-.1.2-.2.3 0 .6.5.9 1.6 2 2.5 2.4.3.1.4.1.6-.1l.7-.8c.2-.2.3-.2.6-.1l1.8.9c.3.1.4.2.4.4 0 .5-.1 1.2-.6 1.6-.5.5-1.5.9-2.5.7-2.5-.5-5.2-3.1-5.8-5.5-.3-1.2.1-2 .5-2.6z" fill="#25D366" />
+            </svg>
+          </span>
+          <div style={{flex: "1", display: "flex", flexDirection: "column", gap: "2px"}}>
+            <span style={{fontWeight: "600", fontSize: 'calc(15px * var(--ts, 1))'}}>
+              Join our WhatsApp community
+            </span>
+            <span style={{fontSize: 'calc(13px * var(--ts, 1))', color: "#6B6785"}}>
+              Challenge news, winners and new games
+            </span>
+          </div>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B6785" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7 17 17 7M9 7h8v8" />
+          </svg>
+        </a>
         {v.challenge}
         <div style={{display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: "2px"}}>
           <span style={{fontSize: 'calc(11px * var(--ts, 1))', fontWeight: "600", letterSpacing: ".1em", textTransform: "uppercase", color: "#6B6785"}}>
