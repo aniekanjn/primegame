@@ -125,3 +125,10 @@
 .fd-bubble-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .fd-bubble-at { font-size: 11px; opacity: .7; align-self: flex-end; }
 .fd-textarea { height: auto; min-height: 76px; padding-top: 10px; padding-bottom: 10px; resize: vertical; font-family: inherit; line-height: 1.4; }
+
+/* Top referrers */
+.fd-ref-ok { color: #157A43; font-weight: 600; }
+.fd-ref-friends { list-style: none; margin: 0 0 8px 32px; padding: 8px 12px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px; font-size: calc(13px * var(--ts, 1)); }
+.fd-ref-friends li { display: flex; justify-content: space-between; gap: 10px; }
+.fd-ref-friends li > span:first-child { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-row-sub.fd-wrap { white-space: normal; }

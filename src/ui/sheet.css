@@ -31,3 +31,9 @@
 @keyframes pg-sh-blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.1); } }
 @keyframes pg-sh-sweat { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .pg-sh-pip, .pg-sh-pip * { animation: none !important; } }
+/* "#root button { color: inherit }" in app.css is stronger than the classes above: say the colors again at its strength. */
+#root .pg-sh-btn { color: #fff; }
+#root .pg-sh-btn[disabled] { color: #9a96ae; }
+#root .pg-sh-btn.soft, #root .pg-sh-btn.ghost { color: #1b1830; }
+#root .pg-sh-btn.danger { color: #b42318; }
+#root .pg-sh-link { color: #4b3fa8; }

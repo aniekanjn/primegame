@@ -352,6 +352,7 @@ function Dashboard({ s, now, fresh, busy, problem, pass, onRefresh, onLock, onPa
       <DailyChart days={s.days} />
       <GameSplit s={s} />
       <TopPlayers top={s.top} at={at} />
+      <TopReferrers pass={pass} at={at} stamp={s.server_now} />
       <RecentGames recent={s.recent} at={at} />
       <AllPlayers all={s.all} at={at} />
       <NotifyAll pass={pass} push={s.push} at={at} onSent={onRefresh} />
@@ -376,6 +377,117 @@ function Card({ title, note, children, id }: { title: string; note?: ReactNode; 
 
 function Empty({ children }: { children: ReactNode }) {
   return <p className="fd-empty">{children}</p>;
+}
+
+// --- who brings friends in
+
+interface RefFriend {
+  name: string;
+  at: string;
+  games: number;
+}
+interface RefRow {
+  player: string;
+  name: string;
+  avatar: number;
+  total: number;
+  in_challenge: number;
+  counted: number;
+  last_at: string;
+  friends: RefFriend[] | null;
+}
+interface RefData {
+  challenge: { title: string; starts_at: string; ends_at: string; min_referrals: number } | null;
+  total: number;
+  rows: RefRow[];
+}
+
+function TopReferrers({ pass, at, stamp }: { pass: string; at: number; stamp: string }) {
+  const [d, setD] = useState<RefData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    let live = true;
+    rpc<RefData & { error?: string }>('founder_referrers', { p_pass: pass })
+      .then((r) => {
+        if (!live) return;
+        if (r && Array.isArray(r.rows)) {
+          setD(r);
+          setFailed(false);
+        } else setFailed(true);
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+    // stamp: load again whenever the dashboard refreshes
+  }, [pass, stamp]);
+
+  const ch = d?.challenge;
+  const need = ch?.min_referrals ?? 5;
+  const rows = d?.rows ?? [];
+  const shown = all ? rows : rows.slice(0, 10);
+  return (
+    <Card title="Top referrers" id="fd-refs" note={d ? `${fmt(d.total)} ${d.total === 1 ? 'friend' : 'friends'} joined by link` : undefined}>
+      {ch ? (
+        <p className="fd-fine">
+          “Challenge” counts friends who joined during {ch.title}. “Count for the prize” are the ones that meet the rule (new player, 3 sessions, 10 games, 1 online game). The top referrer needs {need}.
+        </p>
+      ) : null}
+      {d === null ? (
+        <Empty>{failed ? PROBLEM_TEXT.network : 'Loading…'}</Empty>
+      ) : rows.length === 0 ? (
+        <Empty>Nobody has brought a friend in yet.</Empty>
+      ) : (
+        <ol className="fd-list">
+          {shown.map((r, i) => {
+            const isOpen = open === r.player;
+            return (
+              <li key={r.player}>
+                <button className="fd-row fd-row-btn" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.player)}>
+                  <span className="fd-rank">{i + 1}</span>
+                  <span className="fd-av" aria-hidden="true">
+                    <Avatar i={r.avatar} size={30} />
+                  </span>
+                  <span className="fd-row-main">
+                    <span className="fd-row-name">@{r.name}</span>
+                    <span className="fd-row-sub fd-wrap">
+                      {ch ? `${fmt(r.in_challenge)} in the challenge · ` : ''}
+                      <span className={r.counted >= need ? 'fd-ref-ok' : undefined}>
+                        {fmt(r.counted)} count for the prize{r.counted >= need ? ' ✓' : ''}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="fd-row-end">
+                    <b>{fmt(r.total)}</b>
+                    <span className="fd-row-time">referred</span>
+                  </span>
+                </button>
+                {isOpen && (
+                  <ul className="fd-ref-friends" aria-label={`Friends @${r.name} brought in`}>
+                    {(r.friends ?? []).map((f, j) => (
+                      <li key={j}>
+                        <span>@{f.name}</span>
+                        <span className="fd-row-time">
+                          {fmt(f.games)} {f.games === 1 ? 'game' : 'games'} · joined {ago(f.at, at)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {rows.length > 10 && (
+        <button className="fd-link" onClick={() => setAll(!all)}>
+          {all ? 'Show top 10' : `Show all ${fmt(rows.length)}`}
+        </button>
+      )}
+    </Card>
+  );
 }
 
 // --- help messages from players

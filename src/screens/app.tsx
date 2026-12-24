@@ -8,7 +8,6 @@ import { NameView } from '../views/Name';
 import { HomeView } from '../views/Home';
 import { ScoresView } from '../views/Scores';
 import { appBuild, updateNow, type UpdateResult } from '../app/update';
-import { HelpSheet } from '../ui/HelpSheet';
 import { useHelpUnread } from '../app/support';
 import { SettingsView } from '../views/Settings';
 import { AVATAR_NAMES } from '../ui/Avatar';
@@ -258,8 +257,8 @@ export function Settings() {
   const [recover, setRecover] = useState(false);
   const [mail, setMail] = useState<string | null>(null);
   const [updState, setUpdState] = useState<UpdState>('idle');
-  const [help, setHelp] = useState(false);
   const helpUnread = useHelpUnread();
+  const navigate = useNavigate();
   const refreshMail = () => void myRecovery(profile.deviceId).then(setMail);
   useEffect(refreshMail, [profile.deviceId]);
   const tg = (key: 'sound' | 'vibration', label: string, sub: string) => {
@@ -316,10 +315,8 @@ export function Settings() {
         recover: () => setRecover(true),
         overlay: recover ? (
           <RecoverSheet mode="link" player={profile.deviceId} onClose={() => setRecover(false)} onLinked={refreshMail} />
-        ) : help ? (
-          <HelpSheet onClose={() => setHelp(false)} />
         ) : null,
-        openHelp: () => setHelp(true),
+        openHelp: () => navigate('/help'),
         helpUnread,
         helpSub: helpUnread ? `${helpUnread} new ${helpUnread === 1 ? 'reply' : 'replies'} from Prime` : 'Report a problem or ask a question',
         helpAria: helpUnread ? `Help and support, ${helpUnread} new ${helpUnread === 1 ? 'reply' : 'replies'}` : 'Help and support. Report a problem or ask a question',

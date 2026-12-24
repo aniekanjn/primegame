@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { StreakSheetView } from '../views/StreakSheet';
 import { HistoryView } from '../views/History';
-import { HelpFab, HelpSheet } from '../ui/HelpSheet';
+import { HelpFab } from '../ui/Help';
 import { useHelpUnread } from '../app/support';
 import { LeaderboardView } from '../views/Leaderboard';
 import { GuessLeadersView } from '../views/GuessLeaders';
@@ -499,7 +499,7 @@ export function Leaderboard() {
   const [s, set] = useBoardState('all');
   const v = useBoardVals(s, set, s.open);
   const ch = useChallengeBoard();
-  const [help, setHelp] = useState(false);
+  const navigate = useNavigate();
   const unread = useHelpUnread();
   return (
     <LeaderboardView
@@ -507,8 +507,7 @@ export function Leaderboard() {
         ...v,
         challenge: ch.banner,
         challengeSheet: ch.sheet,
-        help: <HelpFab unread={unread} onOpen={() => setHelp(true)} />,
-        overlay: help ? <HelpSheet onClose={() => setHelp(false)} /> : null,
+        help: <HelpFab unread={unread} onOpen={() => navigate('/help')} />,
         on: { Scores: back },
       }}
     />

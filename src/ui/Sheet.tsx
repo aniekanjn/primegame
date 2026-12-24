@@ -18,18 +18,24 @@ export function Sheet({
   closeX?: boolean;
 }) {
   const card = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  // Only when the sheet opens: re-running on every redraw of the screen behind
+  // would pull focus out of a text box and close the phone keyboard.
   useEffect(() => {
     const t = window.setTimeout(() => {
-      const f = card.current?.querySelector<HTMLElement>('[data-first], input, button.pg-sh-btn');
-      f?.focus({ preventScroll: true });
+      const f = card.current?.querySelector<HTMLElement>('[data-first], input, textarea, button.pg-sh-btn');
+      if (!card.current?.contains(document.activeElement)) f?.focus({ preventScroll: true });
     }, 60);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose?.();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current?.();
     window.addEventListener('keydown', onKey);
     return () => {
       window.clearTimeout(t);
       window.removeEventListener('keydown', onKey);
     };
-  }, [onClose]);
+  }, []);
   return (
     <div className="pg-sh">
       <div className="pg-sh-scrim" aria-hidden="true" onClick={onClose} />

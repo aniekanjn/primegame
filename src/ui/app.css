@@ -17,7 +17,7 @@ html, body { overflow-x: clip; }
 #root button, #root input { font-family: inherit; color: inherit; }
 #root button { cursor: pointer; }
 #root :focus-visible { outline: 3px solid #8C7DEB; outline-offset: 2px; }
-#root input:focus-visible { outline: none; }
+#root input:focus-visible, #root textarea:focus-visible { outline: none; }
 #root svg { overflow: visible; }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

@@ -15,6 +15,7 @@ import { XWho, XoGame, XoOnlinePlay, XoSettings } from '../screens/xo';
 import { WallsGame, WallsOnline, WallsOnlinePlay, WallsSettings, WallsStart } from '../screens/walls';
 import { GameLeaderboard, History, Leaderboard, PointsInfo } from '../screens/points';
 import { ChallengeInfo } from '../screens/challenge';
+import { Help } from '../screens/help';
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
@@ -88,6 +89,7 @@ function Shell() {
         <Route path="/history" element={n(<History />)} />
         <Route path="/points" element={n(<PointsInfo />)} />
         <Route path="/challenge" element={n(<ChallengeInfo />)} />
+        <Route path="/help" element={n(<Help />)} />
         <Route path="/founder" element={<Founder />} />
         <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>

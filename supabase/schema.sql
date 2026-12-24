@@ -2010,6 +2010,36 @@ language sql stable security definer set search_path = public as $$
   group by x.referrer
 $$;
 
+-- Founder: who brought friends in. Everyone with at least one referral, with
+-- how many they brought in total, during the latest challenge, and how many of
+-- those count for the top referrer prize (same rule as challenge_friends).
+create or replace function founder_referrers(p_pass text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  c text := founder_check(p_pass);
+  ch challenges%rowtype;
+begin
+  if c <> 'ok' then return jsonb_build_object('error', c); end if;
+  select * into ch from challenges where starts_at <= now() order by starts_at desc limit 1;
+  return jsonb_build_object(
+    'challenge', case when ch.id is null then null else jsonb_build_object(
+      'title', ch.title, 'starts_at', ch.starts_at, 'ends_at', ch.ends_at, 'min_referrals', ch.min_referrals) end,
+    'total', (select count(*) from referrals),
+    'rows', coalesce((select jsonb_agg(t order by (t->>'counted')::int desc, (t->>'in_challenge')::int desc, (t->>'total')::int desc, t->>'last_at' desc) from (
+      select jsonb_build_object(
+        'player', p.id, 'name', coalesce(p.username, p.name), 'avatar', p.avatar,
+        'total', count(*),
+        'in_challenge', count(*) filter (where ch.id is not null and r.created_at >= ch.starts_at and r.created_at < ch.ends_at),
+        'counted', coalesce((select f.friends from challenge_friends(ch) f where ch.id is not null and f.referrer = p.id), 0),
+        'last_at', max(r.created_at),
+        'friends', (select jsonb_agg(jsonb_build_object('name', coalesce(q.username, q.name), 'at', r2.created_at,
+                                                         'games', (select count(*) from plays pl where pl.player_id = q.id)) order by r2.created_at desc)
+                    from referrals r2 join players q on q.id = r2.referred_player where r2.referrer = p.id)) t
+      from referrals r join players p on p.id = r.referrer
+      group by p.id
+      order by count(*) desc limit 100) x), '[]'::jsonb));
+end $$;
+
 -- The challenge for Home and the Leaderboard: { active: false } when there is
 -- none to show (not started, switched off, or ended more than 7 days ago).
 -- { id, title, starts_at, ends_at, server_now, ended, prizes, rank, points,
@@ -2306,6 +2336,7 @@ grant execute on function claim_timeout(text, uuid) to anon, authenticated;
 grant execute on function challenge_state(uuid) to anon, authenticated;
 grant execute on function support_send(uuid, text), support_thread(uuid, boolean) to anon, authenticated;
 grant execute on function founder_support(text), founder_support_thread(text, uuid), founder_support_reply(text, uuid, text) to anon, authenticated;
+grant execute on function founder_referrers(text) to anon, authenticated;
 -- The edge function uses the service role.
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
