@@ -1168,7 +1168,7 @@ end $$;
 --
 -- points_for(...) is the same table as src/games/points.ts. stats_play works
 -- the points out here, so a phone can only say what happened, never how many
--- points it earned. Each player gets at most 300 game points an hour.
+-- points it earned. Each player gets at most 700 game points an hour.
 -- streak_claim(...) stores one row per player per local day. friends gets a
 -- pair of rows whenever an online room game ends. leaderboard(...) returns
 -- first names and avatars only, never ids. All tables are locked to the
@@ -1281,8 +1281,8 @@ begin
     return;
   end if;
   pts := points_for(p_game, p_mode, p_result, lv, tl, wl, mv);
-  -- at most 300 game points an hour
-  pts := least(pts, greatest(0, 300 - coalesce((select sum(points) from plays
+  -- at most 700 game points an hour
+  pts := least(pts, greatest(0, 700 - coalesce((select sum(points) from plays
            where player_id = p_player and created_at > now() - interval '1 hour'), 0)))::int;
   -- an online win counts for the challenge only if the room's score on the server backs it up
   if p_mode = 'friend' and p_result = 'win' then

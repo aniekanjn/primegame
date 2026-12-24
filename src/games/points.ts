@@ -68,4 +68,4 @@ export function streakPoints(day: number): { points: number; bonus: number } {
 }
 
 /** Points cap per player per hour, on the phone and the server alike. */
-export const HOURLY_CAP = 300;
+export const HOURLY_CAP = 700;

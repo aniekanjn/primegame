@@ -281,7 +281,7 @@ export function addPoints(p: PointsTally, pts: number, now = new Date()): Points
   return { week: week + pts, weekStart: ws, total: p.total + pts };
 }
 
-/** Points earned from games in the hour before `now` (the 300-an-hour cap). */
+/** Points earned from games in the hour before `now` (the 700-an-hour cap). */
 function lastHourPoints(history: HistoryItem[], now: Date): number {
   const since = now.getTime() - 3600_000;
   let sum = 0;

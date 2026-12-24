@@ -62,6 +62,11 @@ export function ChallengeInfoView({ v }: { v: any }) {
               Only the #1 top performer and the #1 top referrer win. There is one prize for each, nothing for 2nd place. To win as top referrer you need at least 5 friends who count.
             </span>
           </div>
+          <div style={{display: "flex", gap: "10px", padding: "7px 0", borderTop: "1px solid #EAEAEE"}}>
+            <span style={{flex: "1", fontSize: 'calc(14px * var(--ts, 1))', lineHeight: "1.4", color: "#1B1830"}}>
+              Hourly limit: you can earn up to 700 game points an hour. Games after that still count as played, but give 0 points until your earlier games are more than an hour old.
+            </span>
+          </div>
         </div>
         <div className="rise" style={{padding: "10px 14px 6px", borderRadius: "22px", border: "1.5px solid #EAEAEE"}}>
           <div style={{display: "flex", alignItems: "center", gap: "8px", marginBottom: "2px"}}>

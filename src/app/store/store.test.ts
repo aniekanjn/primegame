@@ -182,11 +182,12 @@ describe('points, history and the daily streak', () => {
     d = applyResult(d, 'xo', 'win');
     expect(d.history.length).toBe(1);
   });
-  it('caps game points at 300 an hour', () => {
+  it('caps game points at 700 an hour', () => {
     let d = defaults();
-    for (let i = 0; i < 9; i++) d = applyResult(d, 'walls', 'win', { mode: 'friend', wallsLeft: 0 }, at(`2026-12-22T10:0${i}:00`));
-    expect(d.points.total).toBe(300); // 8 × 35 = 280, then 20 of the ninth's 35
-    expect(d.history[0].points).toBe(20);
+    const t = (i: number) => at(`2026-12-22T10:${String(i).padStart(2, '0')}:00`);
+    for (let i = 0; i < 21; i++) d = applyResult(d, 'walls', 'win', { mode: 'friend', wallsLeft: 0 }, t(i));
+    expect(d.points.total).toBe(700); // 20 × 35 = 700, then 0 of the 21st's 35
+    expect(d.history[0].points).toBe(0);
     d = applyResult(d, 'walls', 'win', { mode: 'friend' }, at('2026-12-22T10:30:00'));
     expect(d.history[0].points).toBe(0);
     d = applyResult(d, 'walls', 'win', { mode: 'friend' }, at('2026-12-22T11:30:00'));
