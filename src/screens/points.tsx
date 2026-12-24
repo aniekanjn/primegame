@@ -25,12 +25,12 @@ const fmt = (n: number) => n.toLocaleString('en-US');
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 /** Back to wherever the player came from, else `home`. */
-function useBack(home: string) {
+export function useBack(home: string) {
   const navigate = useNavigate();
   return () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
-    else navigate(home);
+    else navigate(home, { replace: true });
   };
 }
 

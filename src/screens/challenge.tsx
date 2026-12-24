@@ -9,6 +9,7 @@ import { inviteLink } from '../app/invite';
 import { at, getData, useData } from '../app/store/store';
 import { holdPopups } from '../app/popups';
 import { WhatsAppJoin } from '../ui/WhatsAppJoin';
+import { useBack } from './points';
 
 const SHARE_TEXT = '₦20,000 is up for grabs on Prime Games 🏆 You could win it just by playing free games. Start here:';
 
@@ -116,7 +117,9 @@ export function useChallengeBoard(): { banner: ReactNode; sheet: ReactNode } {
 
 /** /challenge · How it works. */
 export function ChallengeInfo() {
-  return <ChallengeInfoView v={{}} />;
+  // Back goes back (not a new Leaderboard page), so Leaderboard's back doesn't loop here.
+  const back = useBack('/leaderboard');
+  return <ChallengeInfoView v={{ on: { Leaderboard: back } }} />;
 }
 
 const SEEN = 'pg:channel-prompt-seen';
