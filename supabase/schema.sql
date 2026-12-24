@@ -1897,7 +1897,7 @@ $$;
 --  * top referrer: friends who joined with your link during the challenge
 --    and really play: 3 separate sessions, 10 finished games, 1 online
 --    game, by the end. At most 30 per person.
--- Only the #1 of each wins.
+-- Only the #1 of each wins; the top referrer needs at least min_referrals (5).
 -- The owner checks the top 5 by hand before paying.
 -- =====================================================================
 create table if not exists challenges (
@@ -1910,6 +1910,8 @@ create table if not exists challenges (
   active boolean not null default false,
   check (ends_at > starts_at)
 );
+-- the top referrer needs at least this many counted friends to win
+alter table challenges add column if not exists min_referrals int not null default 5;
 alter table challenges enable row level security;
 revoke all on challenges from anon, authenticated;
 
@@ -1977,7 +1979,8 @@ begin
   select coalesce((select t.friends from challenge_friends(c) t where t.referrer = p_player), 0) into fr;
   if ended then
     select t.player_id into w_perf from challenge_points(c) t order by t.points desc, t.last_at asc limit 1;
-    select t.referrer into w_ref from challenge_friends(c) t order by t.friends desc, t.last_at asc limit 1;
+    select t.referrer into w_ref from challenge_friends(c) t
+      where t.friends >= c.min_referrals order by t.friends desc, t.last_at asc limit 1;
   end if;
   return jsonb_build_object(
     'active', true,
@@ -1992,6 +1995,7 @@ begin
     'points', my_pts,
     'to_first', greatest(0, top - my_pts),
     'friends', fr,
+    'min_referrals', c.min_referrals,
     'won', jsonb_build_object('performer', coalesce(ended and w_perf = p_player, false),
                               'referrer', coalesce(ended and w_ref = p_player, false)));
 end $$;

@@ -26,6 +26,7 @@ function vals(c: ChallengeView, openCh: () => void, claim: () => void): Challeng
     rankText: first ? 'You’re #1 🎉' : 'Your rank',
     toFirst: first ? 'top performer' : `${(s.to_first ?? 0).toLocaleString('en-US')} pts to #1`,
     friends: s.friends ?? 0,
+    friendsText: (s.friends ?? 0) < (s.min_referrals ?? 5) ? `of ${s.min_referrals ?? 5} needed to win` : 'counted so far',
     cdD: c.cdD,
     cdH: c.cdH,
     cdM: c.cdM,

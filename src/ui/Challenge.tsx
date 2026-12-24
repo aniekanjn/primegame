@@ -13,6 +13,7 @@ export interface ChallengeVals {
   rankText: string;
   toFirst: string;
   friends: number;
+  friendsText: string;
   cdD: string;
   cdH: string;
   cdM: string;
@@ -200,7 +201,7 @@ export function ChallengeBanner({ v }: { v: ChallengeVals }) {
                   Friends
                 </span>
                 <span style={{fontSize: 'calc(11px * var(--ts, 1))', color: "#CFC7FB"}}>
-                  counted so far
+                  {v.friendsText}
                 </span>
               </span>
             </div>

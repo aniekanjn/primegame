@@ -23,6 +23,7 @@ export interface ChallengeState {
   points?: number;
   to_first?: number;
   friends?: number;
+  min_referrals?: number;
   won?: { performer: boolean; referrer: boolean };
 }
 
