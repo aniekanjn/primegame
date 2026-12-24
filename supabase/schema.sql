@@ -1181,6 +1181,10 @@ alter table plays add column if not exists moves int;
 alter table plays add column if not exists room_code text;
 -- false: an online win the room's server score doesn't back up (it doesn't count for the challenge)
 alter table plays add column if not exists verified boolean not null default true;
+-- which app sent the game, and when it was played on the phone (a game can be sent later).
+-- The challenge counts only games from the current app (build set), played inside it.
+alter table plays add column if not exists build text;
+alter table plays add column if not exists played_at timestamptz;
 create index if not exists plays_player_created on plays(player_id, created_at desc);
 
 create table if not exists streak_days (
@@ -1242,9 +1246,12 @@ $$;
 -- The new stats_play: the phone says what happened; the server decides the points.
 create or replace function stats_play(p_player uuid, p_name text, p_avatar int, p_game text, p_mode text,
                                       p_result text, p_level text, p_tries int,
-                                      p_tries_left int, p_walls_left int, p_moves int, p_room text)
+                                      p_tries_left int, p_walls_left int, p_moves int, p_room text,
+                                      p_build text, p_at text)
 returns void language plpgsql security definer set search_path = public as $$
 declare
+  bld text := case when p_build ~ '^[A-Za-z0-9:T-]{1,20}$' then p_build else null end;
+  at_ts timestamptz;
   lv text := case when p_level ~ '^[a-z]{1,10}$' then p_level else null end;
   tl int := case when p_tries_left between 0 and 20 then p_tries_left else null end;
   wl int := case when p_walls_left between 0 and 10 then p_walls_left else null end;
@@ -1253,6 +1260,16 @@ declare
   r rooms%rowtype;
   ok boolean := true;
 begin
+  begin
+    at_ts := p_at::timestamptz;
+  exception when others then
+    at_ts := null;
+  end;
+  -- a phone clock far off, or a game older than 3 days: don't trust the time
+  if at_ts is not null and (at_ts > now() + interval '5 minutes' or at_ts < now() - interval '3 days') then
+    at_ts := null;
+  end if;
+  if at_ts is not null then at_ts := least(at_ts, now()); end if;
   if p_player is null or not hub_game_known(p_game)
      or p_mode not in ('solo', 'computer', 'friend', 'phone')
      or p_result not in ('win', 'lose', 'draw') then
@@ -1273,10 +1290,12 @@ begin
     ok := found and coalesce((r.score ->> case when r.host_id = p_player then 'host' else 'guest' end)::int, 0)
           > (select count(*) from plays where player_id = p_player and room_code = r.code and result = 'win' and verified);
   end if;
-  insert into plays(player_id, game_id, mode, result, level, tries, points, tries_left, walls_left, moves, room_code, verified)
+  insert into plays(player_id, game_id, mode, result, level, tries, points, tries_left, walls_left, moves, room_code, verified,
+                    build, played_at)
     values (p_player, p_game, p_mode, p_result, lv,
             case when p_tries between 0 and 100 then p_tries else null end, pts, tl, wl, mv,
-            case when p_mode = 'friend' and p_room ~ '^[A-Za-z0-9]{4}$' then upper(p_room) end, ok);
+            case when p_mode = 'friend' and p_room ~ '^[A-Za-z0-9]{4}$' then upper(p_room) end, ok,
+            case when at_ts is not null then bld end, at_ts);
   -- online: both players become friends
   if p_mode = 'friend' and p_room ~ '^[A-Za-z0-9]{4}$' then
     select * into r from rooms where code = upper(p_room) and p_player in (host_id, guest_id) and guest_id is not null;
@@ -1287,11 +1306,25 @@ begin
   end if;
 end $$;
 
+-- Phones on the app from 22–24 Dec (they send no version or time): a game counts as played
+-- now, unless it comes right after another one, the way saved games are sent in a burst.
+-- Phones on the oldest app (the 8-field call below) never count for the challenge.
+create or replace function stats_play(p_player uuid, p_name text, p_avatar int, p_game text, p_mode text,
+                                      p_result text, p_level text, p_tries int,
+                                      p_tries_left int, p_walls_left int, p_moves int, p_room text)
+returns void language sql security definer set search_path = public as $$
+  select stats_play(p_player, p_name, p_avatar, p_game, p_mode, p_result, p_level, p_tries,
+                    p_tries_left, p_walls_left, p_moves, p_room, 'v3',
+                    case when exists (select 1 from plays where player_id = p_player and created_at > now() - interval '3 seconds')
+                         then null else now()::text end)
+$$;
+
 -- Phones still on the old app: same, without the new details.
 create or replace function stats_play(p_player uuid, p_name text, p_avatar int, p_game text, p_mode text,
                                       p_result text, p_level text, p_tries int)
 returns void language sql security definer set search_path = public as $$
-  select stats_play(p_player, p_name, p_avatar, p_game, p_mode, p_result, p_level, p_tries, null::int, null::int, null::int, null::text)
+  select stats_play(p_player, p_name, p_avatar, p_game, p_mode, p_result, p_level, p_tries,
+                    null::int, null::int, null::int, null::text, null::text, null::text)
 $$;
 
 -- First open of a local day. Day N gives 5 × N points (50 from Day 10), Day 7 +50, Day 30 +300.
@@ -1374,10 +1407,10 @@ begin
            count(*) filter (where p.result = 'draw')::int as draws,
            min(case when p.result = 'win' and p.game_id = 'guessing' then p.tries end) as best_tries,
            min(case when p.result = 'win' and p.game_id = 'walls' then coalesce(p.moves, p.tries) end) as best_moves,
-           max(p.created_at) as last_at
+           max(coalesce(p.played_at, p.created_at)) as last_at
     from plays p join pool l on l.id = p.player_id
     where p.created_at >= t_start and p.created_at < t_end and p.mode <> 'phone' and (game = 'all' or p.game_id = game)
-      and (not in_ch or (not p.left_early and p.verified and p.points > 0))
+      and (not in_ch or challenge_play(p, ch))
     group by p.player_id
   ), s as (
     select sd.player_id, sum(sd.points + sd.bonus)::int as spts, max(sd.created_at) as last_at
@@ -1931,14 +1964,22 @@ alter table challenges add column if not exists min_referrals int not null defau
 alter table challenges enable row level security;
 revoke all on challenges from anon, authenticated;
 
+-- A game that counts for a challenge: sent by the current app (build set), played
+-- inside the challenge (by the phone's time, so saved old games don't count).
+create or replace function challenge_play(p plays, c challenges) returns boolean
+language sql immutable as $$
+  select p.build is not null and p.played_at >= c.starts_at and p.played_at < c.ends_at
+     and p.created_at >= c.starts_at
+     and p.mode <> 'phone' and not p.left_early and p.verified and p.points > 0
+$$;
+
 -- Points per player in a challenge (game points only).
 create or replace function challenge_points(c challenges)
 returns table(player_id uuid, points int, last_at timestamptz)
 language sql stable security definer set search_path = public as $$
-  select p.player_id, sum(p.points)::int, max(p.created_at)
+  select p.player_id, sum(p.points)::int, max(p.played_at)
   from plays p
-  where p.created_at >= c.starts_at and p.created_at < c.ends_at
-    and p.mode <> 'phone' and not p.left_early and p.verified and p.points > 0
+  where challenge_play(p, c)
   group by p.player_id
 $$;
 
@@ -1954,9 +1995,10 @@ language sql stable security definer set search_path = public as $$
     select count(*) filter (where g.prev is null or g.created_at - g.prev >= interval '30 minutes') as sessions,
            count(*) as games,
            count(*) filter (where g.mode = 'friend') as online
-    from (select pl.created_at, pl.mode, lag(pl.created_at) over (order by pl.created_at) as prev
+    from (select pl.played_at as created_at, pl.mode, lag(pl.played_at) over (order by pl.played_at) as prev
           from plays pl
-          where pl.player_id = x.referred_player and pl.created_at < c.ends_at and not pl.left_early) g
+          where pl.player_id = x.referred_player and pl.build is not null and pl.played_at < c.ends_at
+            and not pl.left_early) g
   ) st
   where q.first_seen >= c.starts_at and q.first_seen < c.ends_at
     and st.sessions >= 3 and st.games >= 10 and st.online >= 1
@@ -2145,6 +2187,7 @@ grant execute on function hub_leave_room(text, uuid) to anon, authenticated;
 grant execute on function stats_ping(uuid, text, int, text, boolean, jsonb, text) to anon, authenticated;
 grant execute on function stats_play(uuid, text, int, text, text, text, text, int) to anon, authenticated;
 grant execute on function stats_play(uuid, text, int, text, text, text, text, int, int, int, int, text) to anon, authenticated;
+grant execute on function stats_play(uuid, text, int, text, text, text, text, int, int, int, int, text, text, text) to anon, authenticated;
 grant execute on function streak_claim(uuid, text, text, text, int) to anon, authenticated;
 grant execute on function leaderboard(uuid, text, text, text, text, text) to anon, authenticated;
 grant execute on function founder_stats(text, text) to anon, authenticated;

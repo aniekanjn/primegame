@@ -23,6 +23,8 @@ export interface Play {
   moves?: number;
   /** The room code of an online game: the server records both players as friends. */
   room?: string;
+  /** When the game ended on this phone (ms). A game sent late still counts at the time it was played. */
+  at?: number;
 }
 
 const QUEUE_KEY = 'pg:stats-queue';
@@ -87,6 +89,9 @@ async function send(p: Play): Promise<boolean> {
       p_walls_left: p.wallsLeft ?? null,
       p_moves: p.moves ?? null,
       p_room: p.room ?? null,
+      // the challenge counts only games played on this app, at the time they were played
+      p_build: __BUILD__,
+      p_at: typeof p.at === 'number' ? new Date(p.at).toISOString() : null,
     });
     return true;
   } catch {
@@ -132,8 +137,9 @@ export function setPlace(path: string) {
 }
 
 /** One finished game. */
-export function reportPlay(p: Play) {
+export function reportPlay(play: Play) {
   if (!onlineConfigured || !who()) return;
+  const p = { ...play, at: play.at ?? Date.now() };
   void send(p).then((ok) => {
     if (!ok) writeQueue([...readQueue(), p]);
     else void afterPlay();
