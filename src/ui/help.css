@@ -1,28 +1,28 @@
-/* Help & support: the page and the round button on the Leaderboard. */
-@import './sheet.css';
-.pg-help { font-family: Inter, system-ui, sans-serif; color: #1b1830; }
-.pg-help-scroll { position: absolute; inset: 0; padding: 52px 20px 28px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; overscroll-behavior: contain; }
-.pg-help-head { flex: none; display: flex; align-items: center; justify-content: space-between; }
-.pg-help-back { width: 44px; height: 44px; border: 0; padding: 0; background: none; display: flex; align-items: center; cursor: pointer; }
-.pg-help-title { margin: 0; font: 700 calc(20px * var(--ts, 1)) 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; }
-.pg-help-intro { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 22px; background: #f7f5ff; }
-.pg-help-intro p { margin: 0; font-size: calc(14px * var(--ts, 1)); color: #4f4a6b; line-height: 1.45; }
-.pg-help-ico { flex: none; width: 48px; height: 48px; border-radius: 16px; background: #eeeafe; display: flex; align-items: center; justify-content: center; }
-.pg-help-field { flex: none; }
-.pg-help-field textarea { border: 0; padding: 0; resize: none; font: 500 16px Inter, system-ui, sans-serif; color: #1b1830; background: transparent; outline: none; width: 100%; line-height: 1.4; }
-.pg-help-field textarea::placeholder { color: #9a96ae; }
-.pg-help-sent { align-self: flex-start; font-size: 13px; font-weight: 600; color: #157a43; margin: -4px 4px 0; }
-.pg-help .pg-sh-btn { flex: none; }
-.pg-help-h2 { flex: none; margin: 8px 0 0; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #6b6785; }
-.pg-help-list { flex: none; display: flex; flex-direction: column; gap: 8px; }
-.pg-help-note { margin: 0; padding: 16px; border-radius: 20px; background: #f5f5f7; font-size: calc(13px * var(--ts, 1)); color: #6b6785; text-align: center; line-height: 1.4; }
-.pg-help-msg { max-width: 86%; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 18px; font-size: calc(14px * var(--ts, 1)); line-height: 1.4; }
-.pg-help-msg.me { align-self: flex-end; background: #1b1830; color: #fff; border-bottom-right-radius: 6px; }
-.pg-help-msg.them { align-self: flex-start; background: #f7f5ff; color: #1b1830; border: 1px solid #e4defd; border-bottom-left-radius: 6px; }
-.pg-help-who { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #4b3fa8; }
-.pg-help-msg.me .pg-help-who { color: #cfc7fb; }
+/* Help & support: the chat page and the round button on the Leaderboard. */
+.pg-help { position: relative; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; color: #1b1830; }
+.pg-help-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 44px 16px 10px 8px; border-bottom: 1px solid #EFEDF5; background: #FFFFFF; }
+.pg-help-back { flex: none; width: 40px; height: 44px; border: 0; padding: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pg-help-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #4b3fa8; display: flex; align-items: center; justify-content: center; }
+.pg-help-who-box { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pg-help-title { margin: 0; font: 700 calc(18px * var(--ts, 1)) 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; }
+.pg-help-sub { font-size: calc(12px * var(--ts, 1)); color: #6b6785; }
+.pg-help-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 6px; background: #F7F6FB; }
+.pg-help-day { align-self: center; margin: 8px 0 4px; padding: 3px 10px; border-radius: 999px; background: #ECEAF3; font-size: 11.5px; font-weight: 600; color: #6b6785; }
+.pg-help-note { align-self: center; margin: 8px 0; font-size: calc(13px * var(--ts, 1)); color: #6b6785; text-align: center; }
+.pg-help-msg { max-width: 80%; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 6px; border-radius: 18px; font-size: calc(15px * var(--ts, 1)); line-height: 1.4; box-shadow: 0 1px 1px rgba(27, 24, 48, 0.05); }
+.pg-help-msg.me { align-self: flex-end; background: #4b3fa8; color: #fff; border-bottom-right-radius: 6px; }
+.pg-help-msg.them { align-self: flex-start; background: #fff; color: #1b1830; border-bottom-left-radius: 6px; }
+.pg-help-who { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: #4b3fa8; }
 .pg-help-body { white-space: pre-wrap; overflow-wrap: anywhere; }
-.pg-help-at { font-size: 11px; opacity: 0.6; align-self: flex-end; }
+.pg-help-at { font-size: 10.5px; opacity: 0.65; align-self: flex-end; }
+.pg-help-bar { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; border-top: 1px solid #EFEDF5; background: #FFFFFF; }
+.pg-help-err { font-size: 13px; font-weight: 600; color: #c62f35; padding: 0 6px; }
+.pg-help-compose { display: flex; align-items: flex-end; gap: 8px; }
+.pg-help-compose textarea { flex: 1; box-sizing: border-box; min-height: 44px; max-height: 120px; padding: 11px 16px; border: 1.5px solid #E4E2EC; border-radius: 22px; background: #F7F6FB; resize: none; font: 400 16px/1.35 Inter, system-ui, sans-serif; color: #1b1830; outline: none; transition: border-color 150ms; }
+.pg-help-compose textarea:focus { border-color: #b7acfa; background: #fff; }
+.pg-help-compose textarea::placeholder { color: #9a96ae; }
+#root .pg-help-send { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 0; background: #4b3fa8; color: #fff; display: flex; align-items: center; justify-content: center; transition: background 150ms; }
+#root .pg-help-send[disabled] { background: #E4E2EC; color: #9a96ae; }
 .pg-help-fab { position: absolute; right: 16px; bottom: 96px; z-index: 5; width: 54px; height: 54px; border-radius: 50%; border: 0; padding: 0; background: #4b3fa8; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(75, 63, 168, 0.35); cursor: pointer; }
 .pg-help-dot { position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; border-radius: 50%; background: #e5484d; border: 2px solid #fff; }
 .pg-help-rowdot { width: 10px; height: 10px; border-radius: 50%; background: #e5484d; flex: none; }
