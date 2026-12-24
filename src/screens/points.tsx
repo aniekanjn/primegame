@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { StreakSheetView } from '../views/StreakSheet';
 import { HistoryView } from '../views/History';
+import { HelpFab, HelpSheet } from '../ui/HelpSheet';
+import { useHelpUnread } from '../app/support';
 import { LeaderboardView } from '../views/Leaderboard';
 import { GuessLeadersView } from '../views/GuessLeaders';
 import { XLeadersView } from '../views/XLeaders';
@@ -497,7 +499,20 @@ export function Leaderboard() {
   const [s, set] = useBoardState('all');
   const v = useBoardVals(s, set, s.open);
   const ch = useChallengeBoard();
-  return <LeaderboardView v={{ ...v, challenge: ch.banner, challengeSheet: ch.sheet, on: { Scores: back } }} />;
+  const [help, setHelp] = useState(false);
+  const unread = useHelpUnread();
+  return (
+    <LeaderboardView
+      v={{
+        ...v,
+        challenge: ch.banner,
+        challengeSheet: ch.sheet,
+        help: <HelpFab unread={unread} onOpen={() => setHelp(true)} />,
+        overlay: help ? <HelpSheet onClose={() => setHelp(false)} /> : null,
+        on: { Scores: back },
+      }}
+    />
+  );
 }
 
 /** One game's leaderboard (/leaderboard/guessing|xo|walls), from the 🏆 on its start screen. */

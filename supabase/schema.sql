@@ -2179,6 +2179,102 @@ language sql security definer set search_path = public as $$
   delete from push_subs where endpoint = any(coalesce(p_gone, '{}'));
 $$;
 
+-- =====================================================================
+-- Help: a player writes to the founder from the app; the founder answers
+-- from the dashboard. One conversation per player.
+create table if not exists support_messages (
+  id bigserial primary key,
+  player_id uuid not null references players(id) on delete cascade,
+  from_founder boolean not null default false,
+  body text not null check (length(body) between 1 and 1000),
+  created_at timestamptz not null default now(),
+  -- read by the other side (the founder for a player's message, the player for a reply)
+  seen boolean not null default false
+);
+create index if not exists support_messages_player on support_messages(player_id, created_at);
+alter table support_messages enable row level security;
+revoke all on support_messages from anon, authenticated;
+
+-- 'ok' | 'empty' | 'long' | 'slow' | 'player'
+create or replace function support_send(p_player uuid, p_body text) returns text
+language plpgsql security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, ''));
+begin
+  if p_player is null or not exists (select 1 from players where id = p_player) then return 'player'; end if;
+  if b = '' then return 'empty'; end if;
+  if length(b) > 1000 then return 'long'; end if;
+  if (select count(*) from support_messages where player_id = p_player and not from_founder and created_at > now() - interval '10 minutes') >= 8
+     or (select count(*) from support_messages where player_id = p_player and not from_founder and created_at > now() - interval '1 day') >= 40 then
+    return 'slow';
+  end if;
+  insert into support_messages(player_id, body) values (p_player, b);
+  return 'ok';
+end $$;
+
+-- The player's conversation, oldest first; p_mark: the replies have now been read.
+create or replace function support_thread(p_player uuid, p_mark boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare res jsonb;
+begin
+  select jsonb_build_object(
+    'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'mine', not m.from_founder, 'body', m.body, 'at', m.created_at) order by m.created_at)
+                          from (select * from support_messages where player_id = p_player order by created_at desc limit 100) m), '[]'::jsonb),
+    'unread', (select count(*) from support_messages where player_id = p_player and from_founder and not seen))
+  into res;
+  if p_mark then
+    update support_messages set seen = true where player_id = p_player and from_founder and not seen;
+  end if;
+  return res;
+end $$;
+
+-- Founder: every conversation, newest first, with how many messages wait for an answer.
+create or replace function founder_support(p_pass text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c text := founder_check(p_pass);
+begin
+  if c <> 'ok' then return jsonb_build_object('error', c); end if;
+  return jsonb_build_object('threads', coalesce((
+    select jsonb_agg(t order by t ->> 'at' desc) from (
+      select jsonb_build_object(
+        'player', p.id, 'name', coalesce(p.username, p.name), 'avatar', p.avatar,
+        'last', l.body, 'at', l.created_at, 'last_mine', l.from_founder,
+        'unread', (select count(*) from support_messages u where u.player_id = p.id and not u.from_founder and not u.seen),
+        'count', (select count(*) from support_messages u where u.player_id = p.id)) t
+      from players p
+      join lateral (select * from support_messages m where m.player_id = p.id order by m.created_at desc limit 1) l on true
+      order by l.created_at desc limit 200) x), '[]'::jsonb));
+end $$;
+
+-- Founder: one conversation; the player's messages are now read.
+create or replace function founder_support_thread(p_pass text, p_player uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c text := founder_check(p_pass);
+  res jsonb;
+begin
+  if c <> 'ok' then return jsonb_build_object('error', c); end if;
+  select jsonb_build_object(
+    'name', (select coalesce(username, name) from players where id = p_player),
+    'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'mine', m.from_founder, 'body', m.body, 'at', m.created_at, 'seen', m.seen) order by m.created_at)
+                          from (select * from support_messages where player_id = p_player order by created_at desc limit 200) m), '[]'::jsonb))
+  into res;
+  update support_messages set seen = true where player_id = p_player and not from_founder and not seen;
+  return res;
+end $$;
+
+-- 'ok' | 'empty' | 'long' | 'player' | a founder_check answer
+create or replace function founder_support_reply(p_pass text, p_player uuid, p_body text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text := founder_check(p_pass);
+  b text := btrim(coalesce(p_body, ''));
+begin
+  if c <> 'ok' then return c; end if;
+  if not exists (select 1 from players where id = p_player) then return 'player'; end if;
+  if b = '' then return 'empty'; end if;
+  if length(b) > 1000 then return 'long'; end if;
+  insert into support_messages(player_id, from_founder, body) values (p_player, true, b);
+  return 'ok';
+end $$;
+
 -- Only these are callable from the app (with the public "anon" key).
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function hub_create_room(text, uuid, text, jsonb) to anon, authenticated;
@@ -2208,6 +2304,8 @@ grant execute on function my_recovery(uuid) to anon, authenticated;
 grant execute on function log_ref_open(text, text, text), record_referral(uuid, text, text), my_invites(uuid) to anon, authenticated;
 grant execute on function claim_timeout(text, uuid) to anon, authenticated;
 grant execute on function challenge_state(uuid) to anon, authenticated;
+grant execute on function support_send(uuid, text), support_thread(uuid, boolean) to anon, authenticated;
+grant execute on function founder_support(text), founder_support_thread(text, uuid), founder_support_reply(text, uuid, text) to anon, authenticated;
 -- The edge function uses the service role.
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then

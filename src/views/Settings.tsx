@@ -333,6 +333,26 @@ export function SettingsView({ v }: { v: any }) {
             <path d="M7 17 17 7M9 7h8v8" />
           </svg>
         </a>
+        <button type="button" onClick={v.openHelp} aria-label={v.helpAria} className="press" style={{display: "flex", alignItems: "center", gap: "12px", padding: "10px 16px 10px 10px", borderRadius: "22px", background: "#F5F5F7", color: "#1B1830", border: "0", font: "inherit", textAlign: "left", cursor: "pointer"}}>
+          <span aria-hidden="true" style={{flex: "none", width: "44px", height: "44px", borderRadius: "14px", background: "#4B3FA8", display: "flex", alignItems: "center", justifyContent: "center"}}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z" />
+              <path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5M12 16.2h.01" />
+            </svg>
+          </span>
+          <div style={{flex: "1", display: "flex", flexDirection: "column", gap: "2px"}}>
+            <span style={{fontWeight: "600", fontSize: 'calc(15px * var(--ts, 1))'}}>
+              Help &amp; support
+            </span>
+            <span style={{fontSize: 'calc(13px * var(--ts, 1))', color: v.helpUnread ? "#4B3FA8" : "#6B6785", fontWeight: v.helpUnread ? "600" : "400"}}>
+              {v.helpSub}
+            </span>
+          </div>
+          {v.helpUnread ? <span className="pg-help-rowdot" aria-hidden="true" /> : null}
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B6785" strokeWidth="2" strokeLinecap="round">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
         <button type="button" onClick={v.checkUpdate} disabled={v.updBusy} aria-live="polite" className="press" style={{display: "flex", alignItems: "center", gap: "12px", padding: "10px 16px 10px 10px", borderRadius: "22px", background: "#F5F5F7", color: "#1B1830", border: "0", font: "inherit", textAlign: "left", cursor: v.updBusy ? "default" : "pointer"}}>
           <span aria-hidden="true" style={{flex: "none", width: "44px", height: "44px", borderRadius: "14px", background: "#EEEAFE", display: "flex", alignItems: "center", justifyContent: "center"}}>
             <svg aria-hidden="true" className={v.updSpin ? "pg-upd-spin" : ""} width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4B3FA8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

@@ -347,6 +347,7 @@ function Dashboard({ s, now, fresh, busy, problem, pass, onRefresh, onLock, onPa
       )}
 
       <OnlineNow s={s} at={at} />
+      <HelpInbox pass={pass} at={at} />
       <Tiles s={s} />
       <DailyChart days={s.days} />
       <GameSplit s={s} />
@@ -375,6 +376,174 @@ function Card({ title, note, children, id }: { title: string; note?: ReactNode; 
 
 function Empty({ children }: { children: ReactNode }) {
   return <p className="fd-empty">{children}</p>;
+}
+
+// --- help messages from players
+
+interface HelpThreadRow {
+  player: string;
+  name: string;
+  avatar: number;
+  last: string;
+  at: string;
+  last_mine: boolean;
+  unread: number;
+  count: number;
+}
+interface HelpMsg {
+  id: number;
+  mine: boolean;
+  body: string;
+  at: string;
+  seen?: boolean;
+}
+
+function HelpInbox({ pass, at }: { pass: string; at: number }) {
+  const [threads, setThreads] = useState<HelpThreadRow[] | null>(null);
+  const [open, setOpen] = useState<HelpThreadRow | null>(null);
+  const [msgs, setMsgs] = useState<HelpMsg[] | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+
+  const loadList = useCallback(async () => {
+    try {
+      const r = await rpc<{ threads?: HelpThreadRow[]; error?: string }>('founder_support', { p_pass: pass });
+      if (r?.threads) setThreads(r.threads);
+    } catch {
+      /* offline: keep the last list */
+    }
+  }, [pass]);
+
+  const loadThread = useCallback(
+    async (player: string) => {
+      try {
+        const r = await rpc<{ messages?: HelpMsg[]; error?: string }>('founder_support_thread', { p_pass: pass, p_player: player });
+        if (r?.messages) setMsgs(r.messages);
+      } catch {
+        /* offline */
+      }
+    },
+    [pass],
+  );
+
+  useEffect(() => {
+    void loadList();
+    const t = window.setInterval(() => {
+      void loadList();
+      if (open) void loadThread(open.player);
+    }, 20_000);
+    return () => window.clearInterval(t);
+  }, [loadList, loadThread, open]);
+
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [msgs?.length]);
+
+  const pick = (t: HelpThreadRow) => {
+    setOpen(t);
+    setMsgs(null);
+    setText('');
+    setErr('');
+    void loadThread(t.player).then(loadList);
+  };
+
+  const reply = async () => {
+    const body = text.trim();
+    if (!open || !body || busy) return;
+    setBusy(true);
+    setErr('');
+    try {
+      const r = await rpc<string>('founder_support_reply', { p_pass: pass, p_player: open.player, p_body: body });
+      if (r === 'ok') {
+        setText('');
+        await loadThread(open.player);
+        void loadList();
+      } else setErr(r === 'long' ? 'Keep it under 1,000 characters.' : r === 'locked' ? PROBLEM_TEXT.locked : 'Couldn’t send. Try again.');
+    } catch {
+      setErr(PROBLEM_TEXT.network);
+    }
+    setBusy(false);
+  };
+
+  const waiting = (threads ?? []).reduce((n, t) => n + t.unread, 0);
+
+  if (open) {
+    return (
+      <Card title={`Help · @${open.name}`} id="fd-help" note={<button className="fd-link" onClick={() => (setOpen(null), void loadList())}>‹ All messages</button>}>
+        <div ref={box} className="fd-chat" role="log" aria-label={`Messages with ${open.name}`}>
+          {msgs === null ? (
+            <Empty>Loading…</Empty>
+          ) : (
+            msgs.map((m) => (
+              <div key={m.id} className={'fd-bubble ' + (m.mine ? 'me' : 'them')}>
+                <span className="fd-bubble-body">{m.body}</span>
+                <span className="fd-bubble-at">
+                  {ago(m.at, at)}
+                  {m.mine ? (m.seen ? ' · read' : ' · sent') : ''}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+        <form
+          className="fd-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void reply();
+          }}
+        >
+          <label className="fd-label" htmlFor="fd-help-reply">
+            Reply to @{open.name}
+          </label>
+          <textarea id="fd-help-reply" className="fd-input fd-textarea" rows={3} maxLength={1000} value={text} onChange={(e) => (setText(e.target.value), setErr(''))} />
+          <button className="fd-btn press" type="submit" disabled={busy || !text.trim()} style={{ opacity: busy || !text.trim() ? 0.4 : 1 }}>
+            {busy ? 'Sending…' : 'Send reply'}
+          </button>
+        </form>
+        {err && (
+          <p className="fd-error" role="alert">
+            {err}
+          </p>
+        )}
+        <p className="fd-fine">They see your reply in Help &amp; support in the app (Settings, or the round button on the Leaderboard), with a red dot until they open it.</p>
+      </Card>
+    );
+  }
+
+  return (
+    <Card title="Help messages" id="fd-help" note={waiting ? `${fmt(waiting)} waiting` : threads ? `${fmt(threads.length)} ${threads.length === 1 ? 'chat' : 'chats'}` : undefined}>
+      {threads === null ? (
+        <Empty>Loading…</Empty>
+      ) : threads.length === 0 ? (
+        <Empty>No messages yet. Players write from Help &amp; support in Settings or on the Leaderboard.</Empty>
+      ) : (
+        <ul className="fd-list">
+          {threads.map((t) => (
+            <li key={t.player}>
+              <button className="fd-row fd-row-btn" onClick={() => pick(t)}>
+                <span className="fd-av" aria-hidden="true">
+                  <Avatar i={t.avatar} size={30} />
+                </span>
+                <span className="fd-row-main">
+                  <span className="fd-row-name">@{t.name}</span>
+                  <span className="fd-row-sub">
+                    {t.last_mine ? 'You: ' : ''}
+                    {t.last}
+                  </span>
+                </span>
+                <span className="fd-row-end">
+                  <span className="fd-row-time">{ago(t.at, at)}</span>
+                  {t.unread ? <span className="fd-badge fd-badge-new">{t.unread} new</span> : null}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
 }
 
 // --- right now

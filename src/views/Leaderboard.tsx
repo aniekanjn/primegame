@@ -10,7 +10,7 @@ import './Leaderboard.css'
 export function LeaderboardView({ v }: { v: any }) {
   return (
     <div style={{width: "390px", height: "var(--sh)", boxSizing: "border-box", background: "#FFFFFF", position: "relative", overflow: "hidden"}} className="s-Leaderboard">
-      <div className="lbcol" style={{position: "absolute", inset: "0", padding: "52px 20px 116px", display: "flex", flexDirection: "column", gap: "12px", overflowY: "auto", overscrollBehavior: "contain"}}>
+      <div className="lbcol" style={{position: "absolute", inset: "0", padding: "52px 20px 176px", display: "flex", flexDirection: "column", gap: "12px", overflowY: "auto", overscrollBehavior: "contain"}}>
         <div style={{display: "flex", alignItems: "center", justifyContent: "space-between"}}>
           <a {...go(v, "Scores")} aria-label="Back" className="press" style={{width: "44px", height: "44px", display: "flex", alignItems: "center"}}>
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1830" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -378,6 +378,7 @@ export function LeaderboardView({ v }: { v: any }) {
           ))}
         </div>
       </div>
+      {v.help}
       {v.meShow ? (
       <button onClick={v.openShare} className="press" aria-label={`Your rank ${v.meRank}. Tap to share your rank picture`} style={{position: "absolute", left: "12px", right: "12px", bottom: "22px", height: "62px", border: "0", borderRadius: "22px", background: "#1B1830", color: "#FFFFFF", display: "flex", alignItems: "center", gap: "12px", padding: "0 12px 0 10px", boxShadow: "0 12px 28px rgba(27,24,48,.22)", font: "inherit", textAlign: "left", cursor: "pointer"}}>
         <span style={{width: "44px", textAlign: "center", fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "700", fontSize: 'calc(16px * var(--ts, 1))', color: "#B7ACFA"}}>
