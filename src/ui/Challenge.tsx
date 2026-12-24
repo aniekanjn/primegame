@@ -9,6 +9,7 @@ export interface ChallengeVals {
   title: string;
   rank: number;
   rankLabel: string;
+  ranked: boolean;
   rankBig: string;
   rankText: string;
   toFirst: string;
@@ -51,7 +52,7 @@ export interface ShareVals {
 /** Home, under the streak card. Tapping opens the Leaderboard. */
 export function ChallengeCard({ v }: { v: ChallengeVals }) {
   return (
-        <a {...go(v, "Leaderboard")} className="press rise" aria-label={`${v.title}. You are number ${v.rank} on the leaderboard. Ends in ${v.cdShort}. Claim opens when the challenge ends.`} style={{flex: "none", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", gap: "10px", padding: "12px", borderRadius: "22px", background: "linear-gradient(135deg,#2E2670,#4B3FA8)", color: "#FFFFFF"}}>
+        <a {...go(v, "Leaderboard")} className="press rise" aria-label={`${v.title}. ${v.ranked ? `You are number ${v.rank} in the challenge` : 'Play a game to get ranked'}. Ends in ${v.cdShort}. Claim opens when the challenge ends.`} style={{flex: "none", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", gap: "10px", padding: "12px", borderRadius: "22px", background: "linear-gradient(135deg,#2E2670,#4B3FA8)", color: "#FFFFFF"}}>
           <span aria-hidden="true" style={{position: "absolute", right: "-18px", top: "-26px", width: "100px", height: "100px", borderRadius: "50%", background: "radial-gradient(circle,rgba(183,172,250,.35),rgba(183,172,250,0) 70%)"}} />
           <span style={{position: "relative", display: "flex", alignItems: "center", gap: "12px"}}>
             <span aria-hidden="true" style={{flex: "none", width: "42px", height: "42px", borderRadius: "14px", background: "rgba(255,255,255,.14)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 'calc(21px * var(--ts, 1))'}}>
@@ -62,11 +63,17 @@ export function ChallengeCard({ v }: { v: ChallengeVals }) {
                 {v.title}
               </span>
               <span style={{fontSize: 'calc(12px * var(--ts, 1))', color: "#CFC7FB"}}>
-                {"You’re "}
-                <b style={{color: "#FFFFFF", fontWeight: "700"}}>
-                  {v.rankLabel}
-                </b>
-                {" on the leaderboard"}
+                {v.ranked ? (
+                  <>
+                    {"You’re "}
+                    <b style={{color: "#FFFFFF", fontWeight: "700"}}>
+                      {v.rankLabel}
+                    </b>
+                    {" in the challenge"}
+                  </>
+                ) : (
+                  "Play a game to get ranked"
+                )}
               </span>
             </span>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#CFC7FB" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">

@@ -11,21 +11,29 @@ import { holdPopups } from '../app/popups';
 import { WhatsAppJoin } from '../ui/WhatsAppJoin';
 import { useBack } from './points';
 
+const fmt = (n: number) => n.toLocaleString('en-US');
 const SHARE_TEXT = '₦20,000 is up for grabs on Prime Games 🏆 You could win it just by playing free games. Start here:';
 
 function vals(c: ChallengeView, openCh: () => void, claim: () => void): ChallengeVals {
   const s = c.s;
   const rank = s.rank ?? 0;
-  const first = rank === 1 && (s.points ?? 0) > 0;
+  const pts = s.points ?? 0;
+  const first = rank === 1 && pts > 0;
   const won = !!(s.won?.performer || s.won?.referrer);
   const prize = s.won?.performer ? s.prizes?.performer ?? 15000 : s.prizes?.referrer ?? 5000;
   return {
     title: s.title ?? '₦20,000 Challenge',
     rank,
+    // Only game points since the challenge started count; with none yet you aren't ranked.
+    ranked: pts > 0,
     rankLabel: `#${rank}`,
-    rankBig: `#${rank}`,
-    rankText: first ? 'You’re #1 🎉' : 'Your rank',
-    toFirst: first ? 'top performer' : `${(s.to_first ?? 0).toLocaleString('en-US')} pts to #1`,
+    rankBig: pts > 0 ? `#${rank}` : '–',
+    rankText: pts <= 0 ? 'Not ranked yet' : first ? 'You’re #1 🎉' : 'Challenge rank',
+    toFirst: pts <= 0
+      ? 'play a game to join'
+      : first
+        ? `${fmt(pts)} pts · top performer`
+        : `${fmt(pts)} pts · ${fmt(s.to_first ?? 0)} to #1`,
     friends: s.friends ?? 0,
     friendsText: (s.friends ?? 0) < (s.min_referrals ?? 5) ? `of ${s.min_referrals ?? 5} needed to win` : 'counted so far',
     cdD: c.cdD,
