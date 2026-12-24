@@ -84,12 +84,15 @@ let sending = false;
 export async function afterPlay() {
   const p = read();
   const d = getData();
-  if (!p || !onlineConfigured || sending || !d.profile.username) return;
+  // only once a finished game is on the server: asking earlier gets "no" and used to drop the invite
+  if (!p || !onlineConfigured || sending || !d.profile.username || d.history.length === 0) return;
   sending = true;
   try {
-    await rpc<boolean>('record_referral', { p_player: d.profile.deviceId, p_ref: p.ref, p_src: p.src });
-    // true: the inviter got the points. false: it can't count (own link, not new, …). Either way it's done.
-    localStorage.removeItem(REF_KEY);
+    const ok = await rpc<boolean>('record_referral', { p_player: d.profile.deviceId, p_ref: p.ref, p_src: p.src });
+    // true: the inviter got the points. false with several games played: it can't count
+    // (own link, not a new player, …). false after only a game or so: the game may not have
+    // reached the server yet, so keep the invite and try again after the next one.
+    if (ok || d.history.length >= 6) localStorage.removeItem(REF_KEY);
   } catch {
     /* offline: next game or next ping */
   }

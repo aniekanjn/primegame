@@ -1421,7 +1421,7 @@ begin
     -- invite points (200 per friend who played their first game) count in "all games"
     select rf.referrer as player_id, sum(rf.points)::int as fpts, max(rf.created_at) as last_at
     from referrals rf join pool l on l.id = rf.referrer
-    where game = 'all' and not in_ch and rf.created_at >= t_start
+    where game = 'all' and rf.created_at >= t_start and rf.created_at < t_end
     group by rf.referrer
   ), rows as (
     select l.id,
@@ -1973,14 +1973,19 @@ language sql immutable as $$
      and p.mode <> 'phone' and not p.left_early and p.verified and p.points > 0
 $$;
 
--- Points per player in a challenge (game points only).
+-- Points per player in a challenge: game points and invite points.
 create or replace function challenge_points(c challenges)
 returns table(player_id uuid, points int, last_at timestamptz)
 language sql stable security definer set search_path = public as $$
-  select p.player_id, sum(p.points)::int, max(p.played_at)
-  from plays p
-  where challenge_play(p, c)
-  group by p.player_id
+  -- game points, plus 200 for each friend who joined with your link and played during it
+  select u.player_id, sum(u.points)::int, max(u.at)
+  from (
+    select p.player_id, p.points, p.played_at as at from plays p where challenge_play(p, c)
+    union all
+    select r.referrer, r.points, r.created_at from referrals r
+    where r.created_at >= c.starts_at and r.created_at < c.ends_at and r.points > 0
+  ) u
+  group by u.player_id
 $$;
 
 -- Friends each player brought in who count.

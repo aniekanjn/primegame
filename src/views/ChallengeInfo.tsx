@@ -43,7 +43,7 @@ export function ChallengeInfoView({ v }: { v: any }) {
           </div>
           <div style={{display: "flex", gap: "10px", padding: "7px 0", borderTop: "0"}}>
             <span style={{flex: "1", fontSize: 'calc(14px * var(--ts, 1))', lineHeight: "1.4", color: "#1B1830"}}>
-              Top performer: the #1 player with the most game points earned during the challenge. Points from before it started don’t count
+              Top performer: the #1 player with the most points earned during the challenge: game points, plus 200 for each friend who joins with your link and plays. Points from before it started don’t count
             </span>
             <span style={{fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: "800", fontSize: 'calc(16px * var(--ts, 1))', color: "#4B3FA8", whiteSpace: "nowrap"}}>
               ₦15,000
