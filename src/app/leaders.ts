@@ -25,6 +25,8 @@ export interface BoardRow {
 export interface Board {
   rows: BoardRow[];
   me: BoardRow | null;
+  /** Set while a challenge runs: the board then counts only games since this time. */
+  challenge?: string | null;
 }
 export interface BoardQuery {
   game: BoardGame;
@@ -46,7 +48,7 @@ export async function fetchBoard(q: BoardQuery, force = false): Promise<Board> {
   const hit = cache.get(k);
   if (hit && !force && Date.now() - hit.at < TTL) return hit.board;
   const d = getData();
-  const r = await rpc<{ rows?: BoardRow[]; me?: BoardRow | null }>('leaderboard', {
+  const r = await rpc<{ rows?: BoardRow[]; me?: BoardRow | null; challenge?: string | null }>('leaderboard', {
     p_player: d.profile.deviceId,
     p_game: q.game,
     p_period: q.period,
@@ -54,10 +56,10 @@ export async function fetchBoard(q: BoardQuery, force = false): Promise<Board> {
     p_rank: q.rank,
     p_tz: timeZone(),
   });
-  const board: Board = { rows: Array.isArray(r?.rows) ? r.rows : [], me: r?.me ?? null };
+  const board: Board = { rows: Array.isArray(r?.rows) ? r.rows : [], me: r?.me ?? null, challenge: r?.challenge ?? null };
   cache.set(k, { at: Date.now(), board });
   // This week's points as the server counts them win over the phone's own sum.
-  if (q.game === 'all' && q.period === 'week' && board.me) setServerWeek(board.me.points);
+  if (q.game === 'all' && q.period === 'week' && board.me && !board.challenge) setServerWeek(board.me.points);
   return board;
 }
 

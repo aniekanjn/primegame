@@ -311,7 +311,7 @@ function shortLink(username: string) {
 }
 
 /** Tapping your rank bar: the rank picture (dark indigo; purple at #1) with Share and Download. */
-function rankPoster(o: BoardOpts, me: BoardRow | null, meSub: string, username: string, st: ShareState, set: (s: ShareState) => void) {
+function rankPoster(o: BoardOpts, me: BoardRow | null, meSub: string, username: string, st: ShareState, set: (s: ShareState) => void, inCh = false) {
   const first = me?.rank === 1;
   const byWins = o.rank === 'wins';
   const rankTxt = me ? `#${me.rank}` : '–';
@@ -327,10 +327,10 @@ function rankPoster(o: BoardOpts, me: BoardRow | null, meSub: string, username: 
     closeShare: () => set({ ...st, open: false }),
     posterRef: (el: HTMLElement | null) => (posterNode.el = el),
     posterTitle: first ? (byWins ? 'Top wins' : 'Top performer') : 'My rank · ' + (byWins ? 'wins' : 'points'),
-    posterScope: `${PLAB[o.period]} · ${o.game === 'all' ? 'all games' : GL[o.game]} · ${o.scope === 'friends' ? 'with friends' : 'everyone'}`,
+    posterScope: `${inCh ? '₦20,000 Challenge' : PLAB[o.period]} · ${o.game === 'all' ? 'all games' : GL[o.game]} · ${o.scope === 'friends' ? 'with friends' : 'everyone'}`,
     posterBg: first ? 'linear-gradient(160deg, #7A68E6 0%, #6A58D6 45%, #4B3FA8 100%)' : 'linear-gradient(160deg, #2E2670 0%, #231E4A 50%, #1B1830 100%)',
     posterSoft: first ? '#E4DFFF' : '#CFC7FB',
-    posterMove: !first && me?.change !== undefined && me.change > 0 && o.period !== 'all',
+    posterMove: !inCh && !first && me?.change !== undefined && me.change > 0 && o.period !== 'all',
     posterCta: cta,
     meRankBig: rankTxt,
     posterPts: pts,
@@ -370,6 +370,9 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
   const valOf = (r: BoardRow) => (byWins ? String(r.wins) : fmt(r.points));
   const subOf = (r: BoardRow) => (byWins ? join(`${fmt(r.points)} pts`, extra(o.game, r)) : join(winsText(r.wins), extra(o.game, r)));
   const rows = board?.rows ?? [];
+  // during the challenge every period shows the same thing: games since it started
+  const inCh = !!board?.challenge;
+  const perLabel = (p: BoardPeriod) => (inCh ? 'Challenge' : PLAB[p]);
   const list = rows.map((r, i) => ({
     ...av(r.avatar),
     rank: String(r.rank),
@@ -399,7 +402,8 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
   const me = board?.me ?? null;
   const since = SINCE[o.period];
   let meSub = 'Keep playing to climb';
-  if (me?.change !== undefined) {
+  if (inCh) meSub = 'Since the challenge started';
+  else if (me?.change !== undefined) {
     const c = me.change;
     meSub = c > 0 ? `↑ ${plural(c, 'place')} ${since}` : c < 0 ? `↓ ${plural(-c, 'place')} ${since}` : `Same place as last ${o.period}`;
   } else if (o.period === 'all') meSub = 'Since you joined';
@@ -408,7 +412,7 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
   if (!board && loading) note = 'Loading the leaderboard…';
   else if (!board && failed) note = 'You’re offline. The leaderboard comes back when you’re online.';
   else if (o.scope === 'friends' && rows.length <= 1) note = 'Play a friend online and they show up here.';
-  else if (rows.length === 0) note = 'Nobody has played yet. Be the first!';
+  else if (rows.length === 0) note = inCh ? 'Nobody has played since the challenge started. Be the first!' : 'Nobody has played yet. Be the first!';
 
   const scopes = (
     [
@@ -435,8 +439,8 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
     fg: o.rank === id ? '#1B1830' : '#CFC7FB',
     pick: () => set({ rank: id }),
   }));
-  const periods = (['week', 'month', 'year', 'all'] as BoardPeriod[]).map((id) => ({
-    label: PLAB[id],
+  const periods = ((inCh ? [o.period] : ['week', 'month', 'year', 'all']) as BoardPeriod[]).map((id) => ({
+    label: perLabel(id),
     on: o.period === id ? 'true' : 'false',
     bg: o.period === id ? '#F7F5FF' : 'transparent',
     fw: o.period === id ? 700 : 500,
@@ -458,7 +462,7 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
     ranks,
     periods,
     games,
-    periodLabel: PLAB[o.period],
+    periodLabel: perLabel(o.period),
     periodOpen: open === 'period',
     periodOpenChev: open === 'period' ? 180 : 0,
     togglePeriod: () => set({ open: open === 'period' ? '' : 'period' }),
@@ -478,7 +482,7 @@ function useBoardVals(o: BoardOpts, set: (p: Partial<BoardOpts & { open: string 
     meSub,
     meValue: me ? valOf(me) : '',
     meUnit: unit,
-    ...rankPoster(o, me, meSub, d.profile.username ?? 'player', share, setShare),
+    ...rankPoster(o, me, meSub, d.profile.username ?? 'player', share, setShare, inCh),
   };
 }
 

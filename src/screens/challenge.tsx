@@ -35,7 +35,7 @@ function vals(c: ChallengeView, openCh: () => void, claim: () => void): Challeng
         ? `${fmt(pts)} pts · top performer`
         : `${fmt(pts)} pts · ${fmt(s.to_first ?? 0)} to #1`,
     friends: s.friends ?? 0,
-    friendsText: (s.friends ?? 0) < (s.min_referrals ?? 5) ? `of ${s.min_referrals ?? 5} needed to win` : 'counted so far',
+    friendsText: `Minimum of ${s.min_referrals ?? 5} referrals`,
     cdD: c.cdD,
     cdH: c.cdH,
     cdM: c.cdM,

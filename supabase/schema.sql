@@ -1345,10 +1345,24 @@ declare
   prev_local timestamp := case when unit is null then null else date_trunc(unit, local_now) - ('1 ' || unit)::interval end;
   t_start timestamptz := case when unit is null then '-infinity'::timestamptz else start_local at time zone tz end;
   t_prev timestamptz := case when prev_local is null then null else prev_local at time zone tz end;
+  t_end timestamptz := 'infinity';
+  ch challenges%rowtype;
+  in_ch boolean := false;
   top jsonb;
   me jsonb;
   prev_rank int;
 begin
+  -- While a challenge runs (and the week after it ends), every board shows the
+  -- challenge standings alone: game points since it started, the same as its rank.
+  select * into ch from challenges
+    where active and starts_at <= now() and now() < ends_at + interval '7 days'
+    order by starts_at desc limit 1;
+  if found then
+    in_ch := true;
+    t_start := ch.starts_at;
+    t_end := ch.ends_at;
+    t_prev := null;
+  end if;
   with pool as (
     select id from players where scope = 'everyone'
     union select p_player from players where scope = 'friends' and id = p_player
@@ -1362,18 +1376,19 @@ begin
            min(case when p.result = 'win' and p.game_id = 'walls' then coalesce(p.moves, p.tries) end) as best_moves,
            max(p.created_at) as last_at
     from plays p join pool l on l.id = p.player_id
-    where p.created_at >= t_start and p.mode <> 'phone' and (game = 'all' or p.game_id = game)
+    where p.created_at >= t_start and p.created_at < t_end and p.mode <> 'phone' and (game = 'all' or p.game_id = game)
+      and (not in_ch or (not p.left_early and p.verified and p.points > 0))
     group by p.player_id
   ), s as (
     select sd.player_id, sum(sd.points + sd.bonus)::int as spts, max(sd.created_at) as last_at
     from streak_days sd join pool l on l.id = sd.player_id
-    where game = 'all' and sd.day >= start_local::date
+    where game = 'all' and not in_ch and sd.day >= start_local::date
     group by sd.player_id
   ), f as (
     -- invite points (200 per friend who played their first game) count in "all games"
     select rf.referrer as player_id, sum(rf.points)::int as fpts, max(rf.created_at) as last_at
     from referrals rf join pool l on l.id = rf.referrer
-    where game = 'all' and rf.created_at >= t_start
+    where game = 'all' and not in_ch and rf.created_at >= t_start
     group by rf.referrer
   ), rows as (
     select l.id,
@@ -1388,7 +1403,7 @@ begin
     select r.*, coalesce(pl.username, pl.name) as name, pl.avatar,
            row_number() over (order by
              case when by_wins then r.wins else r.points end desc,
-             case when by_wins then r.points else r.wins end desc,
+             case when by_wins then r.points when in_ch then 0 else r.wins end desc,
              r.last_at asc nulls last, pl.first_seen asc) as rank
     from rows r join players pl on pl.id = r.id
   )
@@ -1440,7 +1455,8 @@ begin
   end if;
 
   return jsonb_build_object('rows', top, 'me', me, 'game', game, 'period', period, 'scope', scope,
-                            'rank', case when by_wins then 'wins' else 'pts' end);
+                            'rank', case when by_wins then 'wins' else 'pts' end,
+                            'challenge', case when in_ch then ch.starts_at end);
 end $$;
 
 -- =====================================================================
