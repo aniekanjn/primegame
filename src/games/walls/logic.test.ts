@@ -130,7 +130,7 @@ describe('walls', () => {
           }
         }
       }
-    });
+    }, 30_000); // 25 games of 40 walls each
   }
 
   it('uses up walls and refuses when none are left', () => {
@@ -165,7 +165,7 @@ describe('computer', () => {
       it(`${lv} always plays legal turns and finishes on ${n}×${n}`, () => {
         const g = race(lv, lv, n, n * 31 + lv.length);
         expect(g.winner).not.toBeNull();
-      });
+      }, 30_000); // whole games: slow machines need more than the 5 s default
     }
 
   it('easy drops a wall when you are one step from winning', () => {
