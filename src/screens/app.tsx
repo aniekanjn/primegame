@@ -10,6 +10,8 @@ import { ScoresView } from '../views/Scores';
 import { appBuild, updateNow, type UpdateResult } from '../app/update';
 import { useHelpUnread } from '../app/support';
 import { SettingsView } from '../views/Settings';
+import { XmasGreeting } from '../ui/Xmas';
+import { isChristmas } from '../app/festive';
 import { AVATAR_NAMES } from '../ui/Avatar';
 import { STAMP_IDS, at, getData, setAvatar, setUsername, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
 import { checkUsername, claimUsername, cleanInput, localState, suggestions, type UState } from '../app/username';
@@ -47,7 +49,7 @@ export function Splash() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <SplashView v={{ on: { Name: next } }} />;
+  return <SplashView v={{ on: { Name: next }, xmas: isChristmas() }} />;
 }
 
 /** 1 · Pick your username (spec §6.2). No Welcome screen: Loading → here → Home. */
@@ -164,7 +166,12 @@ export function Home() {
     <HomeView
       v={{
         ...homeStreakVals(d),
-        challenge: <ChallengeHome />,
+        challenge: (
+          <>
+            <XmasGreeting />
+            <ChallengeHome />
+          </>
+        ),
         on: { Streak: streak.show },
         overlay: card ? (
           <GameCardSheet

@@ -31,6 +31,13 @@ export function SplashView({ v }: { v: any }) {
             <path d="M51 78 Q60 90 69 78 Z" fill="#1B1830" />
             <circle cx="35" cy="74" r="4.5" fill="#F4A6C8" stroke="none" opacity=".8" />
             <circle cx="85" cy="74" r="4.5" fill="#F4A6C8" stroke="none" opacity=".8" />
+            {v.xmas ? (
+              <g>
+                <path d="M22 33 C25 12 44 -5 66 -6 C82 -7 96 2 104 16 C98 13 92 13 88 17 C90 21 91 25 91 28 Z" fill="#E5484D" />
+                <path d="M16 35 Q57 20 97 28 Q100 34 97 40 Q57 31 17 47 Q12 41 16 35 Z" fill="#FFFFFF" />
+                <circle cx="106" cy="19" r="7" fill="#FFFFFF" />
+              </g>
+            ) : null}
           </svg>
         </div>
         <div className="shadow" style={{width: "96px", height: "12px", marginTop: "-6px", borderRadius: "50%", background: "rgba(27,24,48,.10)"}} />
