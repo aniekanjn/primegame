@@ -18,6 +18,11 @@
 
 /** Screens where a quick reload loses nothing. */
 const CALM = /^\/(home|scores|settings|points|history|leaderboard(\/\w+)?|play\/(guessing|xo|walls)(\/settings)?)?\/?$/;
+// The username page is calm too while nothing is typed and no sheet is open, so a player
+// who lost their account (and sits there) still gets fixes.
+const NAME = /^\/name\/?$/;
+const nameIdle = () =>
+  !document.querySelector('[role="dialog"]') && !(document.getElementById('uname') as HTMLInputElement | null)?.value;
 const CHECK_EVERY = 30 * 60 * 1000;
 const POLL_EVERY = 60 * 1000;
 const STUCK_AFTER = 90 * 1000;
@@ -25,6 +30,7 @@ const RELOAD_KEY = 'pg:reloaded-at';
 const FRESH_KEY = 'pg:fresh-load-for';
 
 let calm = false;
+let onName = false;
 let held = 0;
 let pending = false;
 let stuck = false;
@@ -70,7 +76,7 @@ async function freshLoad() {
 }
 
 function maybeReload() {
-  if (!calm || held > 0) return;
+  if (!(calm || (onName && nameIdle())) || held > 0) return;
   if (pending) {
     if (reloadNow()) pending = false;
   } else if (stuck) {
@@ -156,6 +162,7 @@ export function holdUpdates(on: boolean) {
 /** Called on every route change. */
 export function setUpdateCalm(pathname: string) {
   calm = CALM.test(pathname);
+  onName = NAME.test(pathname);
   maybeReload();
 }
 
@@ -210,4 +217,6 @@ export function startUpdates() {
   window.setInterval(check, CHECK_EVERY);
   window.setInterval(() => void poll(), POLL_EVERY);
   window.setTimeout(() => void poll(), 3000);
+  // an update that waited (sheet open, name half typed) goes ahead once that is over
+  window.setInterval(maybeReload, 10_000);
 }
