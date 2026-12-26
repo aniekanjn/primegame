@@ -24,6 +24,8 @@ export interface ChallengeState {
   to_first?: number;
   friends?: number;
   min_referrals?: number;
+  /** The top referrer race: up to three, most friends who count first. */
+  referrers?: { name: string; avatar: number; friends: number; me: boolean }[];
   won?: { performer: boolean; referrer: boolean };
 }
 

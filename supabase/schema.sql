@@ -2089,6 +2089,11 @@ begin
     'to_first', greatest(0, top - my_pts),
     'friends', fr,
     'min_referrals', c.min_referrals,
+    -- the top referrer race: the three with the most friends who count (ties: first there)
+    'referrers', coalesce((select jsonb_agg(jsonb_build_object('name', coalesce(q.username, q.name), 'avatar', q.avatar,
+                                                                'friends', t.friends, 'me', t.referrer = p_player) order by t.friends desc, t.last_at asc)
+                           from (select * from challenge_friends(c) order by friends desc, last_at asc limit 3) t
+                           join players q on q.id = t.referrer), '[]'::jsonb),
     'won', jsonb_build_object('performer', coalesce(ended and w_perf = p_player, false),
                               'referrer', coalesce(ended and w_ref = p_player, false)));
 end $$;

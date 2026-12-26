@@ -1,0 +1,30 @@
+/* Top referrer race on the Leaderboard. */
+.tr { flex: none; display: flex; flex-direction: column; gap: 10px; }
+.tr-head { display: flex; align-items: baseline; justify-content: space-between; margin-top: 2px; }
+.tr-label { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: #6b6785; }
+#root .tr-link { border: 0; background: none; padding: 0; font-size: calc(13px * var(--ts, 1)); font-weight: 600; color: #4b3fa8; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.tr-card { padding: 14px; border-radius: 22px; background: #fff; border: 1.5px solid #eaeaee; display: flex; flex-direction: column; gap: 12px; }
+.tr-card.gold { background: linear-gradient(135deg, #fff8dd, #ffffff 60%); border-color: #f2de8a; }
+.tr-none, .tr-lead { display: flex; align-items: center; gap: 12px; }
+.tr-medal { flex: none; width: 46px; height: 46px; border-radius: 16px; background: #fff4c2; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.tr-lead-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tr-title, .tr-lead-name { font: 700 calc(17px * var(--ts, 1)) 'Bricolage Grotesque', sans-serif; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.tr-lead-name { font-size: calc(18px * var(--ts, 1)); }
+.tr-sub { font-size: calc(13px * var(--ts, 1)); color: #6b6785; line-height: 1.35; }
+.tr-lead-av { position: relative; flex: none; width: 50px; height: 50px; border-radius: 50%; background: #eeeafe; display: flex; align-items: center; justify-content: center; }
+.tr-crown { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); font-size: 20px; }
+.tr-prize { flex: none; height: 30px; padding: 0 12px; border-radius: 999px; background: #1b1830; color: #ffe9a8; font-size: 13px; font-weight: 700; display: flex; align-items: center; }
+.tr-small { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: #6b6785; }
+.tr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tr-row { display: flex; align-items: center; gap: 10px; }
+.tr-av { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #eeeafe; display: flex; align-items: center; justify-content: center; }
+.tr-name { flex: 1; min-width: 0; font-weight: 600; font-size: calc(15px * var(--ts, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-you { font-weight: 500; color: #6b6785; }
+.tr-dots { flex: none; display: flex; gap: 4px; }
+.tr-dots span { width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; background: #f5f5f7; border: 1.5px dashed #c9c5d9; }
+.tr-dots span.on { background: #8c7deb; border: 1.5px solid #4b3fa8; }
+.tr-count { flex: none; width: 30px; text-align: right; font: 700 14px 'Bricolage Grotesque', sans-serif; color: #4b3fa8; }
+.tr-you-row { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid #efedf5; }
+.tr-mine { flex: 1; font-size: calc(13px * var(--ts, 1)); color: #6b6785; }
+.tr-mine b { color: #1b1830; }
+#root .tr-invite { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #1b1830; color: #fff; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }

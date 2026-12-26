@@ -9,6 +9,7 @@ import { inviteLink } from '../app/invite';
 import { at, getData, useData } from '../app/store/store';
 import { holdPopups } from '../app/popups';
 import { WhatsAppJoin } from '../ui/WhatsAppJoin';
+import { TopReferrer } from '../ui/TopReferrer';
 import { useBack } from './points';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -84,7 +85,12 @@ export function useChallengeBoard(): { banner: ReactNode; sheet: ReactNode } {
   };
   const v = vals(c, () => show(true), () => navigate('/challenge'));
   return {
-    banner: <ChallengeBanner v={v} />,
+    banner: (
+      <>
+        <ChallengeBanner v={v} />
+        <TopReferrer s={c.s} ended={c.ended} onInvite={() => navigate('/invite')} onRules={() => navigate('/challenge')} />
+      </>
+    ),
     sheet: open ? (
       <ChallengeShareSheet
         v={{
