@@ -42,7 +42,7 @@ export function RecoverSheet({
     setBusy(true);
     setErr('');
     try {
-      await sendCode(email);
+      await sendCode(email, mode);
       setStep('code');
       setCode('');
     } catch (e) {
@@ -53,7 +53,7 @@ export function RecoverSheet({
 
   const check = async () => {
     const c = code.replace(/\D/g, '');
-    if (c.length < 6 || busy) return;
+    if (c.length < 6 || busy) return; // 6 digits, or up to 8 if the project is set that way
     setBusy(true);
     setErr('');
     try {
@@ -99,7 +99,7 @@ export function RecoverSheet({
           <p className="pg-sh-p">
             {mode === 'link'
               ? 'Add your email. If you get a new phone, a code sent to it gets your username, points and streak back.'
-              : 'Type the email you saved in Settings. We’ll send a 6-digit code.'}
+              : 'Type the email you saved in Settings. We’ll send you a code.'}
           </p>
           <div className={'pg-sh-field' + (err ? ' bad' : '')}>
             <label htmlFor="rec-mail">Email</label>
@@ -123,17 +123,17 @@ export function RecoverSheet({
       ) : step === 'code' ? (
         <>
           <p className="pg-sh-p">
-            We sent a code to <b style={{ color: '#1B1830' }}>{email.trim().toLowerCase()}</b>. It can take a minute; check spam too.
+            We sent a code to <b style={{ color: '#1B1830' }}>{email.trim().toLowerCase()}</b>. Type it here, or tap the link in the email. It can take a minute; check spam too.
           </p>
           <div className={'pg-sh-field' + (err ? ' bad' : '')}>
-            <label htmlFor="rec-code">6-digit code</label>
+            <label htmlFor="rec-code">Code from the email</label>
             <input
               id="rec-code"
               className="code"
               inputMode="numeric"
               autoComplete="one-time-code"
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
               onKeyDown={(e) => e.key === 'Enter' && check()}
             />
           </div>

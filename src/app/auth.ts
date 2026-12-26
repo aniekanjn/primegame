@@ -35,9 +35,48 @@ export function codeError(e: unknown): CodeError {
   return 'other';
 }
 
-/** Emails a 6-digit code. */
-export async function sendCode(email: string): Promise<void> {
-  await auth('otp', { email: email.trim().toLowerCase(), create_user: true });
+const INTENT = 'pg:email-intent';
+const LINK = 'pg:email-link';
+const APP = () => new URL(import.meta.env.BASE_URL, window.location.origin).href;
+
+/** Emails a code (the email also has a link that opens Prime). `mode` says what the link should do. */
+export async function sendCode(email: string, mode: 'link' | 'recover' = 'recover'): Promise<void> {
+  await auth(`otp?redirect_to=${encodeURIComponent(APP())}`, { email: email.trim().toLowerCase(), create_user: true });
+  try {
+    localStorage.setItem(INTENT, JSON.stringify({ mode, at: Date.now() }));
+  } catch {
+    /* private mode */
+  }
+}
+
+/** Run before the app draws: a tapped email link comes back as #access_token=… (or #error=…). Keep it, clean the address. */
+export function captureEmailLink() {
+  const h = window.location.hash;
+  if (!/access_token=|error_code=/.test(h)) return;
+  const q = new URLSearchParams(h.slice(1));
+  const token = q.get('access_token');
+  try {
+    sessionStorage.setItem(LINK, token ? token : `error:${q.get('error_code') ?? 'other'}`);
+  } catch {
+    /* private mode */
+  }
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+}
+
+/** The email link waiting to be used, once, and what it was asked for on this phone (if it was). */
+export function takeEmailLink(): { token?: string; error?: string; mode?: 'link' | 'recover' } | null {
+  let v: string | null = null;
+  let intent: { mode?: 'link' | 'recover'; at?: number } = {};
+  try {
+    v = sessionStorage.getItem(LINK);
+    sessionStorage.removeItem(LINK);
+    intent = JSON.parse(localStorage.getItem(INTENT) || '{}');
+  } catch {
+    /* ignore */
+  }
+  if (!v) return null;
+  const mode = intent.at && Date.now() - intent.at < 3 * 3600_000 ? intent.mode : undefined;
+  return v.startsWith('error:') ? { error: v.slice(6) } : { token: v, mode };
 }
 
 /** Checks the code; returns an access token for the rpc calls below. */

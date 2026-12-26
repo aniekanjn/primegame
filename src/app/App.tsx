@@ -6,6 +6,7 @@ import { applySettings, fitRoute } from '../ui/frame';
 import { setPlace, startStats } from './stats';
 import { setUpdateCalm } from './update';
 import { Founder } from '../screens/founder';
+import { EmailLinkSheet } from '../ui/EmailLinkSheet';
 import { InstallSheet } from '../ui/InstallSheet';
 import { Home, NameScreen, Scores, Settings, Splash } from '../screens/app';
 import { Invite } from '../screens/invite';
@@ -94,6 +95,7 @@ function Shell() {
         <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
       <InstallSheet />
+      <EmailLinkSheet />
     </>
   );
 }

@@ -17,12 +17,14 @@ import { applySettings, startFitting } from './ui/frame';
 import './app/install'; // catch the browser's install event before anything renders
 import { startUpdates } from './app/update';
 import { captureInvite } from './app/invite';
+import { captureEmailLink } from './app/auth';
 import App from './app/App';
 
 document.documentElement.dataset.build = __BUILD__;
 const data = initStore();
 applySettings(data.settings);
 captureInvite();
+captureEmailLink();
 startFitting();
 startUpdates();
 
