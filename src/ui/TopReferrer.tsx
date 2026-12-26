@@ -81,7 +81,7 @@ export function TopReferrer({ s, ended, onInvite, onRules }: { s: ChallengeState
               <span className="tr-sub">
                 {ended
                   ? `Nobody reached ${need} friends who count this time.`
-                  : `The first to ${need} friends who count can win ${prize}. It’s still open!`}
+                  : `Most friends wins ${prize}. You need at least ${need} to qualify.`}
               </span>
             </span>
           </div>
