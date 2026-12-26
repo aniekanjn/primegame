@@ -1,5 +1,5 @@
-// notify-all: sends one push notification to every phone that tapped
-// "Notify me when it's here" on Home. Called from the founder dashboard.
+// notify-all: sends one push notification to every phone with Prime notifications
+// on (play reminders or "Notify me" for new games). Called from the founder dashboard.
 // Body: { pass, title?, body? }. Checks the founder passcode in the database.
 // The push signing key (VAPID) comes from the locked push_keys table, or from the
 // VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY edge function secrets if those are set.

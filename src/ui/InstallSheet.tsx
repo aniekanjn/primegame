@@ -8,6 +8,7 @@ import {
   device,
   markAsked,
   markHave,
+  startedAt,
   promptInstall,
   useInstall,
 } from '../app/install';
@@ -21,7 +22,7 @@ import './install.css';
  * Settings or a game's start page. Never over onboarding, a live game, a room
  * a friend is waiting in, or the founder page.
  */
-const CALM = /^\/(home|scores|settings|play\/(guessing|xo|walls)(\/settings)?)\/?$/;
+const CALM = /^\/(home|scores|settings|leaderboard|invite|play\/(guessing|xo|walls)(\/settings)?)\/?$/;
 
 const APP_LINK = () => new URL(import.meta.env.BASE_URL, window.location.origin).href;
 const ICON = `${import.meta.env.BASE_URL}icons/icon-192.png`;
@@ -38,11 +39,12 @@ export function InstallSheet() {
   const held = usePopupsHeld();
 
   // Decide when to show. Android Chrome can take a moment to say "installable",
-  // so wait a little longer there before falling back to the menu steps.
+  // so the menu steps wait until 2.5 s after the app opened; once that has passed
+  // (say, behind the streak pop-up) they come up as quickly as anywhere else.
   useEffect(() => {
     if (open || !calm || held || !way || alreadyHave() || askedThisVisit()) return;
     const d = device();
-    const wait = way === 'android' && !d.inApp ? 2500 : 900;
+    const wait = way === 'android' && !d.inApp ? Math.max(900, 2500 - (Date.now() - startedAt)) : 900;
     const t = window.setTimeout(() => {
       markAsked();
       setPhase('ask');

@@ -24,6 +24,8 @@ const ASKED_KEY = 'pg:install-asked';
 const DUE_KEY = 'pg:install-due';
 
 let deferred: InstallEvent | null = null;
+/** When the app started: Android gets its install event within a few seconds of this. */
+export const startedAt = Date.now();
 let justInstalled = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -80,7 +82,8 @@ export type InstallWay =
 export function device(ua = navigator.userAgent, platform = navigator.platform, touch = navigator.maxTouchPoints) {
   const ios = /iPhone|iPad|iPod/i.test(ua) || (platform === 'MacIntel' && touch > 1);
   const android = /Android/i.test(ua);
-  const inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview|Twitter/i.test(ua);
+  // "; wv)" marks an Android WebView: the browser inside WhatsApp and other apps, which can't install.
+  const inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|Snapchat|TikTok|musical_ly|BytedanceWebview|Twitter|WhatsApp|; wv\)/i.test(ua);
   return { ios, android, inApp };
 }
 

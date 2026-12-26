@@ -10,7 +10,6 @@ import { ScoresView } from '../views/Scores';
 import { appBuild, updateNow, type UpdateResult } from '../app/update';
 import { useHelpUnread } from '../app/support';
 import { SettingsView } from '../views/Settings';
-import { XmasGreeting } from '../ui/Xmas';
 import { isChristmas } from '../app/festive';
 import { AVATAR_NAMES } from '../ui/Avatar';
 import { STAMP_IDS, at, getData, setAvatar, setUsername, useData, useProfile, useSettings, type TextScale } from '../app/store/store';
@@ -166,12 +165,7 @@ export function Home() {
     <HomeView
       v={{
         ...homeStreakVals(d),
-        challenge: (
-          <>
-            <XmasGreeting />
-            <ChallengeHome />
-          </>
-        ),
+        challenge: <ChallengeHome />,
         on: { Streak: streak.show },
         overlay: card ? (
           <GameCardSheet

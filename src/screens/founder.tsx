@@ -1130,9 +1130,9 @@ function NotifyAll({ pass, push, at, onSent }: { pass: string; push?: Stats['pus
     }
   };
   return (
-    <Card title="Tell everyone" id="fd-notify" note={`${fmt(phones)} ${phones === 1 ? 'phone' : 'phones'} said yes`}>
+    <Card title="Tell everyone" id="fd-notify" note={`${fmt(phones)} ${phones === 1 ? 'phone' : 'phones'} with notifications on`}>
       <p className="fd-fine">
-        Sends a notification to every phone that tapped “Notify me when it’s here” on Home. Use it when a new game is out.
+        Sends a notification to every phone with Prime notifications on: play reminders, or “Notify me” for new games. Use it for news like a new game or the challenge ending.
         {push?.last_sent ? ` Last sent ${ago(push.last_sent, at)}.` : ''}
       </p>
       <form

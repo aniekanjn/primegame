@@ -2157,14 +2157,57 @@ begin
   return true;
 end $$;
 
--- The "Tell everyone" list: only phones that asked for new-game news.
+-- Messages for every phone with Prime notifications on (play reminders or
+-- new-game news), queued here and sent once by the broadcast edge function.
+create table if not exists push_broadcasts (
+  id bigint generated always as identity primary key,
+  title text not null check (length(title) between 1 and 100),
+  body text not null check (length(body) between 1 and 300),
+  url text not null default './home',
+  created_at timestamptz not null default now(),
+  taken_at timestamptz,
+  phones int,
+  sent int
+);
+alter table push_broadcasts enable row level security;
+revoke all on push_broadcasts from anon, authenticated;
+
+-- For the broadcast edge function only (service role): the oldest queued
+-- message and every phone to send it to, marked as taken so it goes out once.
+-- Those phones skip their next play reminder, so nobody gets two in a row.
+create or replace function broadcast_take() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare b push_broadcasts%rowtype;
+begin
+  select * into b from push_broadcasts where taken_at is null order by id limit 1 for update skip locked;
+  if b.id is null then return jsonb_build_object('none', true); end if;
+  update push_broadcasts set taken_at = now(), phones = (select count(*) from push_subs where news or remind) where id = b.id;
+  update push_subs set last_remind = now() where remind;
+  return jsonb_build_object('id', b.id, 'title', b.title, 'body', b.body, 'url', b.url,
+    'subs', coalesce((select jsonb_agg(sub) from push_subs where news or remind), '[]'::jsonb),
+    'vapid', (select jsonb_build_object('public', public_key, 'private', private_key) from push_keys where id = 1));
+end $$;
+
+create or replace function broadcast_done(p_id bigint, p_sent int, p_gone text[]) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update push_broadcasts set sent = greatest(coalesce(p_sent, 0), 0) where id = p_id;
+  delete from push_subs where endpoint = any(coalesce(p_gone, '{}'));
+  insert into push_sends(title, body, phones)
+    select title, body, greatest(coalesce(p_sent, 0), 0) from push_broadcasts where id = p_id;
+end $$;
+revoke execute on function broadcast_take(), broadcast_done(bigint, int, text[]) from public, anon, authenticated;
+
+-- "Tell everyone" on the founder dashboard: every phone with notifications on,
+-- not only the ones that asked for new-game news.
 create or replace function founder_push_list(p_pass text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare c text := founder_check(p_pass);
 begin
   if c <> 'ok' then return jsonb_build_object('error', c); end if;
+  update push_subs set last_remind = now() where remind;
   return jsonb_build_object(
-    'subs', coalesce((select jsonb_agg(sub) from push_subs where news), '[]'::jsonb),
+    'subs', coalesce((select jsonb_agg(sub) from push_subs where news or remind), '[]'::jsonb),
     'vapid', (select jsonb_build_object('public', public_key, 'private', private_key) from push_keys where id = 1));
 end $$;
 
@@ -2342,5 +2385,6 @@ do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
     grant execute on function founder_push_list(text) to service_role;
     grant execute on function founder_push_done(text, text, int, text[]) to service_role;
+    grant execute on function broadcast_take(), broadcast_done(bigint, int, text[]) to service_role;
   end if;
 end $$;
