@@ -2094,9 +2094,15 @@ begin
                                                                 'friends', t.friends, 'me', t.referrer = p_player) order by t.friends desc, t.last_at asc)
                            from (select * from challenge_friends(c) order by friends desc, last_at asc limit 3) t
                            join players q on q.id = t.referrer), '[]'::jsonb),
+    -- the announced results (set by the owner once it ends), for the pop-up
+    'results', case when ended then c.results end,
     'won', jsonb_build_object('performer', coalesce(ended and w_perf = p_player, false),
                               'referrer', coalesce(ended and w_ref = p_player, false)));
 end $$;
+
+-- What the results pop-up says once a challenge ends:
+-- { performer: {name, avatar, points, founder}, runner_up: {name, avatar, points}, referrer_carry: naira }
+alter table challenges add column if not exists results jsonb;
 
 -- The first challenge: 24 Dec 2026 08:00 to 27 Dec 08:00, Lagos time (set by the owner).
 insert into challenges(id, title, starts_at, ends_at, active)

@@ -24,6 +24,7 @@ import { setNotify, useNotifyOn } from '../app/notify';
 import { GAME_IDS } from '../games/registry';
 import { StreakSheet, homeStreakVals, recentRows, useDailyStreak } from './points';
 import { askChannelOnHome, ChallengeHome, ChannelPrompt, takeChannelPrompt } from './challenge';
+import { ResultsPop, useResults } from '../ui/Results';
 import { useBoard } from '../app/leaders';
 import { weekPoints } from '../app/store/store';
 
@@ -161,6 +162,7 @@ export function Home() {
   const [card, setCard] = useState(takeCard);
   const streak = useDailyStreak();
   const [channel, setChannel] = useState(takeChannelPrompt);
+  const results = useResults();
   return (
     <HomeView
       v={{
@@ -173,6 +175,8 @@ export function Home() {
             me={{ username: d.profile.username ?? d.profile.name ?? 'you', avatar: d.profile.avatar }}
             onClose={() => setCard(null)}
           />
+        ) : results.show ? (
+          <ResultsPop r={results.r!} title={results.title} onClose={results.close} />
         ) : channel ? (
           <ChannelPrompt onClose={() => setChannel(false)} />
         ) : streak.open ? (
