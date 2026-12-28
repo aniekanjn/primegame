@@ -1385,10 +1385,11 @@ declare
   me jsonb;
   prev_rank int;
 begin
-  -- While a challenge runs (and the week after it ends), every board shows the
-  -- challenge standings alone: game points since it started, the same as its rank.
+  -- While a challenge runs, every board shows the challenge standings alone:
+  -- game points since it started, the same as its rank. Once it ends, the
+  -- boards go back to normal (the results pop-up tells everyone who won).
   select * into ch from challenges
-    where active and starts_at <= now() and now() < ends_at + interval '7 days'
+    where active and starts_at <= now() and now() < ends_at
     order by starts_at desc limit 1;
   if found then
     in_ch := true;

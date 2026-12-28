@@ -73,6 +73,8 @@ export function useChallengeBoard(): { banner: ReactNode; sheet: ReactNode } {
     return () => holdPopups(false);
   }, [open]);
   if (!c) return { banner: null, sheet: null };
+  // Once it ends the Leaderboard goes back to normal; a winner keeps the card for Claim prize.
+  if (c.ended && !c.s.won?.performer && !c.s.won?.referrer) return { banner: null, sheet: null };
   const u = d.profile.username ?? 'player';
   const link = inviteLink(u, 'challenge');
   const file = `prime-challenge-${u}.png`;
@@ -88,7 +90,9 @@ export function useChallengeBoard(): { banner: ReactNode; sheet: ReactNode } {
     banner: (
       <>
         <ChallengeBanner v={v} />
-        <TopReferrer s={c.s} ended={c.ended} onInvite={() => navigate('/invite')} onRules={() => navigate('/challenge')} />
+        {c.ended ? null : (
+          <TopReferrer s={c.s} ended={false} onInvite={() => navigate('/invite')} onRules={() => navigate('/challenge')} />
+        )}
       </>
     ),
     sheet: open ? (
