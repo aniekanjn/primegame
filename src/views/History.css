@@ -19,3 +19,5 @@
 @keyframes History-rise{from{opacity:0;transform:translateY(10px)}}
 .s-History .rise{animation:History-rise 360ms cubic-bezier(.22,1,.36,1) both}
 @media (prefers-reduced-motion: reduce){.s-History *, .s-History{animation:none!important;transition:none!important}}
+.s-History .scroll{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.s-History .scroll > *{flex-shrink:0}
