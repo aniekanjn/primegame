@@ -38,7 +38,7 @@ function message(d: Pick<Due, 'name' | 'streak' | 'claimed'>): { title: string; 
     { title: 'Pip misses you 👀', body: `${name}, one quick round? Your daily points are waiting.` },
     { title: 'Ready for a rematch? ⭐', body: `Guessing, XO and Walls are waiting for you, ${name}.` },
     { title: 'Your daily points are waiting ⭐', body: `Open Prime and start a streak, ${name}. Day 1 gives +5.` },
-    { title: 'Climb the leaderboard 🏆', body: `A few wins today could move you up, ${name}.` },
+    { title: 'Beat your best 🏆', body: `A few wins today could set a new record, ${name}.` },
   ]);
 }
 

@@ -1,5 +1,6 @@
 // Points, the daily streak, Recent games, All your games and the leaderboards.
 // Markup lives in src/views (ported from the design); this file feeds it data.
+import { LEADERBOARD } from '../app/features';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { StreakSheetView } from '../views/StreakSheet';
@@ -56,7 +57,7 @@ export function homeStreakVals(d: Data) {
   const cycle = day > 0 ? ((day - 1) % 7) + 1 : 0;
   return {
     pts: fmt(week),
-    ptsAria: `${fmt(week)} points this week. Open the leaderboard`,
+    ptsAria: `${fmt(week)} points this week. Open ${LEADERBOARD ? 'the leaderboard' : 'your scores'}`,
     streakTitle: day > 0 ? `${day}-day streak` : 'Start a streak',
     streakSub: claimedToday ? `+${d.daily.todayPoints} pts today` : 'Tap to claim today’s points',
     streakAria: day > 0 ? `${day}-day streak, day ${cycle} of 7. Open your streak` : 'Daily streak. Open your streak',
@@ -263,7 +264,7 @@ export function History() {
 
 /** How points work (/points) */
 export function PointsInfo() {
-  const back = useBack('/leaderboard');
+  const back = useBack(LEADERBOARD ? '/leaderboard' : '/scores');
   return <PointsView v={{ on: { Leaderboard: back } }} />;
 }
 

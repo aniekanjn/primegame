@@ -1,5 +1,6 @@
 // @ts-nocheck
 /* Ported from Scores.dc.html. */
+import { LEADERBOARD } from '../app/features';
 import { Fragment } from 'react';
 import { go } from '../ui/go';
 import './Scores.css';
@@ -58,6 +59,7 @@ export function ScoresView({ v }: { v: any }) {
             ))}
           </div>
         </div>
+        {LEADERBOARD ? (
         <a
           {...go(v, 'Leaderboard')}
           aria-label={'Leaderboard. ' + v.lbSub}
@@ -80,6 +82,7 @@ export function ScoresView({ v }: { v: any }) {
             <path d="M9 6l6 6-6 6" />
           </svg>
         </a>
+        ) : null}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <span style={{ fontFamily: "'Bricolage Grotesque', sans-serif", fontWeight: '700', fontSize: 'calc(20px * var(--ts, 1))', letterSpacing: '-0.02em' }}>Recent games</span>

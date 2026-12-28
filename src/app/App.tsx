@@ -7,6 +7,7 @@ import { setPlace, startStats } from './stats';
 import { setUpdateCalm } from './update';
 import { Founder } from '../screens/founder';
 import { EmailLinkSheet } from '../ui/EmailLinkSheet';
+import { LEADERBOARD } from './features';
 import { InstallSheet } from '../ui/InstallSheet';
 import { Home, NameScreen, Scores, Settings, Splash } from '../screens/app';
 import { Invite } from '../screens/invite';
@@ -83,10 +84,16 @@ function Shell() {
         <Route path="/play/walls/settings" element={n(<WallsSettings />)} />
         <Route path="/play/walls/online" element={n(<WallsOnline />)} />
         <Route path="/play/walls/online/:code" element={n(<WallsOnlinePlay />)} />
-        <Route path="/leaderboard" element={n(<Leaderboard />)} />
-        <Route path="/leaderboard/guessing" element={n(<GameLeaderboard game="guessing" />)} />
-        <Route path="/leaderboard/xo" element={n(<GameLeaderboard game="xo" />)} />
-        <Route path="/leaderboard/walls" element={n(<GameLeaderboard game="walls" />)} />
+        {LEADERBOARD ? (
+          <>
+            <Route path="/leaderboard" element={n(<Leaderboard />)} />
+            <Route path="/leaderboard/guessing" element={n(<GameLeaderboard game="guessing" />)} />
+            <Route path="/leaderboard/xo" element={n(<GameLeaderboard game="xo" />)} />
+            <Route path="/leaderboard/walls" element={n(<GameLeaderboard game="walls" />)} />
+          </>
+        ) : (
+          <Route path="/leaderboard/*" element={<Navigate to="/scores" replace />} />
+        )}
         <Route path="/history" element={n(<History />)} />
         <Route path="/points" element={n(<PointsInfo />)} />
         <Route path="/challenge" element={n(<ChallengeInfo />)} />

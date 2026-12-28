@@ -1,4 +1,5 @@
 // The ₦20,000 Challenge screens and the WhatsApp channel pop-up (23 Dec update).
+import { LEADERBOARD } from '../app/features';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { ChallengeBanner, ChallengeCard, ChallengeShareSheet, type ChallengeVals } from '../ui/Challenge';
@@ -136,7 +137,7 @@ export function useChallengeBoard(): { banner: ReactNode; sheet: ReactNode } {
 /** /challenge · How it works. */
 export function ChallengeInfo() {
   // Back goes back (not a new Leaderboard page), so Leaderboard's back doesn't loop here.
-  const back = useBack('/leaderboard');
+  const back = useBack(LEADERBOARD ? '/leaderboard' : '/scores');
   return <ChallengeInfoView v={{ on: { Leaderboard: back } }} />;
 }
 

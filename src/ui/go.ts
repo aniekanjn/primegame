@@ -1,6 +1,7 @@
 // Navigation for the ported design screens. In the design files a link is
 // href="Home.dc.html"; the converter turns that into {...go(v, 'Home')}.
 // A screen can take over any link with v.on[Name] (sheets, game actions).
+import { LEADERBOARD } from '../app/features';
 import type { MouseEvent } from 'react';
 
 export const PATHS: Record<string, string> = {
@@ -23,7 +24,7 @@ export const PATHS: Record<string, string> = {
   Walls: '/play/walls/game',
   'Walls-Online': '/play/walls/online',
   'Walls-Settings': '/play/walls/settings',
-  Leaderboard: '/leaderboard',
+  Leaderboard: LEADERBOARD ? '/leaderboard' : '/scores',
   Points: '/points',
   'Challenge-Info': '/challenge',
   History: '/history',
